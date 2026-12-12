@@ -1,0 +1,70 @@
+{
+  "checkpoint_step": 750000,
+  "pre_branch_return": -290.49400909374907,
+  "online_history": [
+    {
+      "step": 250000,
+      "eval_return": 68.07192805026705,
+      "critic_plasticity": {
+        "q1_activation": {
+          "per_layer": [
+            {
+              "fau": 0.43103790283203125,
+              "dormant_ratio": 0.40625,
+              "dead_fraction": 0.0703125,
+              "linearized_fraction": 0.02734375
+            },
+            {
+              "fau": 0.3412132263183594,
+              "dormant_ratio": 0.5390625,
+              "dead_fraction": 0.2109375,
+              "linearized_fraction": 0.0859375
+            }
+          ],
+          "mean": {
+            "fau": 0.3861255645751953,
+            "dormant_ratio": 0.47265625,
+            "dead_fraction": 0.140625,
+            "linearized_fraction": 0.056640625
+          }
+        },
+        "q1_srank": 136,
+        "q1_weight_norm": 138.96820589186999,
+        "q2_activation": {
+          "per_layer": [
+            {
+              "fau": 0.4029350280761719,
+              "dormant_ratio": 0.4375,
+              "dead_fraction": 0.0625,
+              "linearized_fraction": 0.0234375
+            },
+            {
+              "fau": 0.2686119079589844,
+              "dormant_ratio": 0.53125,
+              "dead_fraction": 0.26171875,
+              "linearized_fraction": 0.00390625
+            }
+          ],
+          "mean": {
+            "fau": 0.3357734680175781,
+            "dormant_ratio": 0.484375,
+            "dead_fraction": 0.162109375,
+            "linearized_fraction": 0.013671875
+          }
+        },
+        "q2_srank": 142,
+        "q2_weight_norm": 142.98229269701525,
+        "probe1": {
+          "trained_error": 0.01042916439473629,
+          "fresh_error": 2.7739984034269582e-06,
+          "ratio": 0.0002659847230739813
+        },
+        "probe2": {
+          "trained_error": 1.8950340747833252,
+          "fresh_error": 13.334820747375488,
+          "ratio": 7.036718191413085
+        }
+      }
+    }
+  ]
+}

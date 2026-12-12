@@ -1,0 +1,70 @@
+{
+  "checkpoint_step": 500000,
+  "pre_branch_return": -167.12325698844393,
+  "online_history": [
+    {
+      "step": 250000,
+      "eval_return": -158.60905914267897,
+      "critic_plasticity": {
+        "q1_activation": {
+          "per_layer": [
+            {
+              "fau": 0.5424041748046875,
+              "dormant_ratio": 0.015625,
+              "dead_fraction": 0.0,
+              "linearized_fraction": 0.0
+            },
+            {
+              "fau": 0.5870285034179688,
+              "dormant_ratio": 0.2109375,
+              "dead_fraction": 0.12890625,
+              "linearized_fraction": 0.2421875
+            }
+          ],
+          "mean": {
+            "fau": 0.5647163391113281,
+            "dormant_ratio": 0.11328125,
+            "dead_fraction": 0.064453125,
+            "linearized_fraction": 0.12109375
+          }
+        },
+        "q1_srank": 103,
+        "q1_weight_norm": 194.28325535369345,
+        "q2_activation": {
+          "per_layer": [
+            {
+              "fau": 0.5058479309082031,
+              "dormant_ratio": 0.03125,
+              "dead_fraction": 0.0,
+              "linearized_fraction": 0.00390625
+            },
+            {
+              "fau": 0.6027107238769531,
+              "dormant_ratio": 0.2265625,
+              "dead_fraction": 0.15234375,
+              "linearized_fraction": 0.3359375
+            }
+          ],
+          "mean": {
+            "fau": 0.5542793273925781,
+            "dormant_ratio": 0.12890625,
+            "dead_fraction": 0.076171875,
+            "linearized_fraction": 0.169921875
+          }
+        },
+        "q2_srank": 94,
+        "q2_weight_norm": 214.2286348530499,
+        "probe1": {
+          "trained_error": 0.03395335376262665,
+          "fresh_error": 1.2883353520010132e-05,
+          "ratio": 0.0003794427381188829
+        },
+        "probe2": {
+          "trained_error": 941.691650390625,
+          "fresh_error": 0.416160523891449,
+          "ratio": 0.0004419286543730324
+        }
+      }
+    }
+  ]
+}

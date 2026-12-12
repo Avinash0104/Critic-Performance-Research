@@ -1,0 +1,70 @@
+{
+  "checkpoint_step": 500000,
+  "pre_branch_return": -247.99266084790338,
+  "online_history": [
+    {
+      "step": 250000,
+      "eval_return": -177.32490285228613,
+      "critic_plasticity": {
+        "q1_activation": {
+          "per_layer": [
+            {
+              "fau": 0.5597190856933594,
+              "dormant_ratio": 0.015625,
+              "dead_fraction": 0.0,
+              "linearized_fraction": 0.0078125
+            },
+            {
+              "fau": 0.6089096069335938,
+              "dormant_ratio": 0.265625,
+              "dead_fraction": 0.16796875,
+              "linearized_fraction": 0.203125
+            }
+          ],
+          "mean": {
+            "fau": 0.5843143463134766,
+            "dormant_ratio": 0.140625,
+            "dead_fraction": 0.083984375,
+            "linearized_fraction": 0.10546875
+          }
+        },
+        "q1_srank": 97,
+        "q1_weight_norm": 197.51804171354445,
+        "q2_activation": {
+          "per_layer": [
+            {
+              "fau": 0.5306053161621094,
+              "dormant_ratio": 0.01953125,
+              "dead_fraction": 0.0,
+              "linearized_fraction": 0.0
+            },
+            {
+              "fau": 0.6077003479003906,
+              "dormant_ratio": 0.21875,
+              "dead_fraction": 0.140625,
+              "linearized_fraction": 0.2734375
+            }
+          ],
+          "mean": {
+            "fau": 0.56915283203125,
+            "dormant_ratio": 0.119140625,
+            "dead_fraction": 0.0703125,
+            "linearized_fraction": 0.13671875
+          }
+        },
+        "q2_srank": 95,
+        "q2_weight_norm": 189.69683323566065,
+        "probe1": {
+          "trained_error": 0.04695160314440727,
+          "fresh_error": 4.239633562974632e-05,
+          "ratio": 0.0009029795106111608
+        },
+        "probe2": {
+          "trained_error": 1702.99755859375,
+          "fresh_error": 0.3805354833602905,
+          "ratio": 0.0002234503986456197
+        }
+      }
+    }
+  ]
+}

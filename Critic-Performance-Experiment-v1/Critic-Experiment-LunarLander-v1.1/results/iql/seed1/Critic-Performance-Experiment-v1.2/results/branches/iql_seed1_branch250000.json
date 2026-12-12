@@ -1,0 +1,70 @@
+{
+  "checkpoint_step": 250000,
+  "pre_branch_return": -38.194947427883385,
+  "online_history": [
+    {
+      "step": 250000,
+      "eval_return": 238.72386588429384,
+      "critic_plasticity": {
+        "q1_activation": {
+          "per_layer": [
+            {
+              "fau": 0.4085426330566406,
+              "dormant_ratio": 0.3515625,
+              "dead_fraction": 0.04296875,
+              "linearized_fraction": 0.01953125
+            },
+            {
+              "fau": 0.2858695983886719,
+              "dormant_ratio": 0.40234375,
+              "dead_fraction": 0.15625,
+              "linearized_fraction": 0.01953125
+            }
+          ],
+          "mean": {
+            "fau": 0.34720611572265625,
+            "dormant_ratio": 0.376953125,
+            "dead_fraction": 0.099609375,
+            "linearized_fraction": 0.01953125
+          }
+        },
+        "q1_srank": 171,
+        "q1_weight_norm": 114.31123374122608,
+        "q2_activation": {
+          "per_layer": [
+            {
+              "fau": 0.4378929138183594,
+              "dormant_ratio": 0.3515625,
+              "dead_fraction": 0.046875,
+              "linearized_fraction": 0.01953125
+            },
+            {
+              "fau": 0.30191802978515625,
+              "dormant_ratio": 0.48046875,
+              "dead_fraction": 0.18359375,
+              "linearized_fraction": 0.01953125
+            }
+          ],
+          "mean": {
+            "fau": 0.3699054718017578,
+            "dormant_ratio": 0.416015625,
+            "dead_fraction": 0.115234375,
+            "linearized_fraction": 0.01953125
+          }
+        },
+        "q2_srank": 156,
+        "q2_weight_norm": 117.07692943214977,
+        "probe1": {
+          "trained_error": 0.00169191206805408,
+          "fresh_error": 1.848249326030782e-06,
+          "ratio": 0.0010924027087037154
+        },
+        "probe2": {
+          "trained_error": 2.783904552459717,
+          "fresh_error": 3.7840800285339355,
+          "ratio": 1.3592707498504266
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "backbone": "iql",
+  "seed": 0,
+  "branches": [
+    {
+      "checkpoint_step": 250000,
+      "pre_branch_return": -348.2840652681955,
+      "online_history": [
+        {
+          "step": 250000,
+          "eval_return": -191.6070047086485,
+          "critic_plasticity": {
+            "q1_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.5133247375488281,
+                  "dormant_ratio": 0.05078125,
+                  "dead_fraction": 0.0,
+                  "linearized_fraction": 0.0
+                },
+                {
+                  "fau": 0.5202407836914062,
+                  "dormant_ratio": 0.3984375,
+                  "dead_fraction": 0.1875,
+                  "linearized_fraction": 0.390625
+                }
+              ],
+              "mean": {
+                "fau": 0.5167827606201172,
+                "dormant_ratio": 0.224609375,
+                "dead_fraction": 0.09375,
+                "linearized_fraction": 0.1953125
+              }
+            },
+            "q1_srank": 82,
+            "q1_weight_norm": 248.20428779464456,
+            "q2_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.4813995361328125,
+                  "dormant_ratio": 0.05859375,
+                  "dead_fraction": 0.00390625,
+                  "linearized_fraction": 0.00390625
+                },
+                {
+                  "fau": 0.5114555358886719,
+                  "dormant_ratio": 0.4453125,
+                  "dead_fraction": 0.234375,
+                  "linearized_fraction": 0.40625
+                }
+              ],
+              "mean": {
+                "fau": 0.4964275360107422,
+                "dormant_ratio": 0.251953125,
+                "dead_fraction": 0.119140625,
+                "linearized_fraction": 0.205078125
+              }
+            },
+            "q2_srank": 75,
+            "q2_weight_norm": 231.7661572150285,
+            "probe1": {
+              "trained_error": 0.02076813578605652,
+              "fresh_error": 1.9702541976585053e-05,
+              "ratio": 0.0009486909263090001
+            },
+            "probe2": {
+              "trained_error": 694.8739624023438,
+              "fresh_error": 0.3868083953857422,
+              "ratio": 0.0005566597920124306
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_step": 500000,
+      "pre_branch_return": -294.9223702026787,
+      "online_history": [
+        {
+          "step": 250000,
+          "eval_return": -189.82359904749404,
+          "critic_plasticity": {
+            "q1_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.4946441650390625,
+                  "dormant_ratio": 0.078125,
+                  "dead_fraction": 0.00390625,
+                  "linearized_fraction": 0.0
+                },
+                {
+                  "fau": 0.3388214111328125,
+                  "dormant_ratio": 0.5546875,
+                  "dead_fraction": 0.2421875,
+                  "linearized_fraction": 0.2109375
+                }
+              ],
+              "mean": {
+                "fau": 0.4167327880859375,
+                "dormant_ratio": 0.31640625,
+                "dead_fraction": 0.123046875,
+                "linearized_fraction": 0.10546875
+              }
+            },
+            "q1_srank": 92,
+            "q1_weight_norm": 288.7696511336159,
+            "q2_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.47437286376953125,
+                  "dormant_ratio": 0.07421875,
+                  "dead_fraction": 0.00390625,
+                  "linearized_fraction": 0.00390625
+                },
+                {
+                  "fau": 0.3903656005859375,
+                  "dormant_ratio": 0.5625,
+                  "dead_fraction": 0.265625,
+                  "linearized_fraction": 0.28125
+                }
+              ],
+              "mean": {
+                "fau": 0.4323692321777344,
+                "dormant_ratio": 0.318359375,
+                "dead_fraction": 0.134765625,
+                "linearized_fraction": 0.142578125
+              }
+            },
+            "q2_srank": 79,
+            "q2_weight_norm": 263.83567207285574,
+            "probe1": {
+              "trained_error": 0.04398404806852341,
+              "fresh_error": 1.9702541976585053e-05,
+              "ratio": 0.0004479474455350305
+            },
+            "probe2": {
+              "trained_error": 792.603515625,
+              "fresh_error": 0.3642420470714569,
+              "ratio": 0.0004595513896809268
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_step": 750000,
+      "pre_branch_return": -398.72469149727164,
+      "online_history": [
+        {
+          "step": 250000,
+          "eval_return": -188.91009942489674,
+          "critic_plasticity": {
+            "q1_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.4708290100097656,
+                  "dormant_ratio": 0.09375,
+                  "dead_fraction": 0.0078125,
+                  "linearized_fraction": 0.0
+                },
+                {
+                  "fau": 0.26494598388671875,
+                  "dormant_ratio": 0.6015625,
+                  "dead_fraction": 0.3125,
+                  "linearized_fraction": 0.14453125
+                }
+              ],
+              "mean": {
+                "fau": 0.3678874969482422,
+                "dormant_ratio": 0.34765625,
+                "dead_fraction": 0.16015625,
+                "linearized_fraction": 0.072265625
+              }
+            },
+            "q1_srank": 94,
+            "q1_weight_norm": 318.80147880294754,
+            "q2_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.4478797912597656,
+                  "dormant_ratio": 0.10546875,
+                  "dead_fraction": 0.0234375,
+                  "linearized_fraction": 0.0078125
+                },
+                {
+                  "fau": 0.30248260498046875,
+                  "dormant_ratio": 0.625,
+                  "dead_fraction": 0.328125,
+                  "linearized_fraction": 0.19921875
+                }
+              ],
+              "mean": {
+                "fau": 0.3751811981201172,
+                "dormant_ratio": 0.365234375,
+                "dead_fraction": 0.17578125,
+                "linearized_fraction": 0.103515625
+              }
+            },
+            "q2_srank": 84,
+            "q2_weight_norm": 294.52521133086003,
+            "probe1": {
+              "trained_error": 0.061780523508787155,
+              "fresh_error": 1.9702541976585053e-05,
+              "ratio": 0.00031891186506023575
+            },
+            "probe2": {
+              "trained_error": 724.4525756835938,
+              "fresh_error": 0.3510272800922394,
+              "ratio": 0.00048454142048016036
+            }
+          }
+        }
+      ]
+    },
+    {
+      "checkpoint_step": 1000000,
+      "pre_branch_return": -372.18419363109524,
+      "online_history": [
+        {
+          "step": 250000,
+          "eval_return": -188.68911154247218,
+          "critic_plasticity": {
+            "q1_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.46385955810546875,
+                  "dormant_ratio": 0.11328125,
+                  "dead_fraction": 0.01953125,
+                  "linearized_fraction": 0.0
+                },
+                {
+                  "fau": 0.22479629516601562,
+                  "dormant_ratio": 0.65625,
+                  "dead_fraction": 0.40625,
+                  "linearized_fraction": 0.109375
+                }
+              ],
+              "mean": {
+                "fau": 0.3443279266357422,
+                "dormant_ratio": 0.384765625,
+                "dead_fraction": 0.212890625,
+                "linearized_fraction": 0.0546875
+              }
+            },
+            "q1_srank": 86,
+            "q1_weight_norm": 350.56618010458226,
+            "q2_activation": {
+              "per_layer": [
+                {
+                  "fau": 0.4421730041503906,
+                  "dormant_ratio": 0.08984375,
+                  "dead_fraction": 0.02734375,
+                  "linearized_fraction": 0.00390625
+                },
+                {
+                  "fau": 0.241455078125,
+                  "dormant_ratio": 0.67578125,
+                  "dead_fraction": 0.37890625,
+                  "linearized_fraction": 0.140625
+                }
+              ],
+              "mean": {
+                "fau": 0.3418140411376953,
+                "dormant_ratio": 0.3828125,
+                "dead_fraction": 0.203125,
+                "linearized_fraction": 0.072265625
+              }
+            },
+            "q2_srank": 84,
+            "q2_weight_norm": 319.0250614004888,
+            "probe1": {
+              "trained_error": 0.0881948471069336,
+              "fresh_error": 1.9702541976585053e-05,
+              "ratio": 0.0002233978812015663
+            },
+            "probe2": {
+              "trained_error": 727.1974487304688,
+              "fresh_error": 0.34925252199172974,
+              "ratio": 0.0004802719297234196
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
