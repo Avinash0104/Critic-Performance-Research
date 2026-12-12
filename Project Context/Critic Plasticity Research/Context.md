@@ -139,11 +139,11 @@ Then checked which of these *changes* actually tracks `delta_return`, at the see
 
 ## v2.1 Experiment Plan
 
-A copy of `Critic-Performance-Experiment-v2/Critic-Performance-Experiment-v2.1/PLAN.md` as of 2026-12-09. v2 is a new experiment, separate from the v1 design and results above. File paths in this section are relative to the v2.1 folder.
+A copy of `Critic-Performance-Experiment-v2/Critic-Experiment-Pendulum-v2.1/PLAN.md` as of 2026-12-09. v2 is a new experiment, separate from the v1 design and results above. File paths in this section are relative to the v2.1 folder.
 
 Written 2026-12-07.
 
-**Status:** v2.1 is a copy of v2.0 after stage 0. Stage 0's checks all passed in v2.0 (reports in `../Critic-Performance-Experiment-v2.0/results/stage0/`); `check.py` was then removed, as its job was done. On 2026-12-09 the design was narrowed: plain critics only, 3 seeds, 10 new critics. No later stage has been run.
+**Status:** v2.1 is a copy of v2.0 after stage 0. Stage 0's checks all passed in v2.0 (reports in `../Critic-Experiment-Pendulum-v2.0/results/stage0/`); `check.py` was then removed, as its job was done. On 2026-12-09 the design was narrowed: plain critics only, 3 seeds, 10 new critics. No later stage has been run.
 
 ### 1. Question
 
@@ -174,7 +174,7 @@ v2 is small: a critic only. No actor, no online phase, no returns.
 
 #### Environments and data
 
-- **Pendulum-v1:** v1.1's buffer (20,000 transitions), `../../Critic-Performance-Experiment-v1/Critic-Performance-Experiment-v1.1/results/results/pendulum_offline_buffer.npz`.
+- **Pendulum-v1:** v1.1's buffer (20,000 transitions), `../../Critic-Performance-Experiment-v1/Critic-Experiment-Pendulum-v1.1/results/results/pendulum_offline_buffer.npz`.
 - A transition is **usable** if the episode truly ended there, or the next row belongs to the same episode (`next_obs[i] == obs[i+1]`), so the next action is known. Pendulum has 19,900.
 
 #### Critic and training
@@ -365,7 +365,7 @@ A check of pushes D and E (2026-12-09, script not kept in the project), using v1
 ### 12. Files
 
 ```
-Critic-Performance-Experiment-v2.0/
+Critic-Experiment-Pendulum-v2.0/
   PLAN.md
   config.yaml       every number in this plan
   networks.py       from v1.1
@@ -382,7 +382,7 @@ Critic-Performance-Experiment-v2.0/
 
 - `test.py` writes one file per critic to `results/tests/`. `analyze.py` collects them into `results/tests.csv` (one row per tested critic: environment, condition, seed, updates, push, lost plasticity, score, early score, best rate and all diagnostics) and writes `results/summary.md` and the plot in `results/plots/`.
 - `run.py` does the whole experiment with one command, `python run.py`: it trains the seeds one after the other, tests the new critics and every saved critic, writes the tables and plots, applies the decision rules in section 11 (train on to 250,000 updates if no critic has lost plasticity; stop if still none), then builds and tests the pushed critics. Started again after a stop, it skips finished work.
-- To run it elsewhere (for example Kaggle): upload `Critic-Performance-Experiment-v2.0.zip` (kept in the v2.0 folder; it holds the code and the Pendulum data file in the folder layout the code expects), unzip it, go into `Critic-Performance-Experiment-v2/Critic-Performance-Experiment-v2.0`, run `pip install -r requirements.txt` and then `python run.py`. Results appear in `results/`.
+- To run it elsewhere (for example Kaggle): upload `Critic-Experiment-Pendulum-v2.0.zip` (kept in the v2.0 folder; it holds the code and the Pendulum data file in the folder layout the code expects), unzip it, go into `Critic-Performance-Experiment-v2/Critic-Experiment-Pendulum-v2.0`, run `pip install -r requirements.txt` and then `python run.py`. Results appear in `results/`.
 - `test.py` skips critics it has already tested. After changing the test, run it with `--force`.
 
 ### 13. Not covered, and limits
