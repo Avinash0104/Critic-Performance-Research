@@ -4,8 +4,6 @@
 env: lunarlander
 data: data/lunarlander_offline_buffer.npz      # the buffer of v1.2 and v2.2
 expected_usable: 19980
-# v2's plain critics at 100,000 updates, used only by check.py
-old_critics: ../../Critic-Performance-Experiment-v2/Critic-Experiment-LunarLander-v2.0/results/v22/checkpoints/lunarlander_plain_seed*_100000.pt
 
 threads: 1
 network: {hidden_dim: 256}
@@ -42,7 +40,6 @@ test:
   t2_scale: 100000.0
   t3_seed: 903
   t3_reference_seed: 999
-  t3_check_seed: 998
   t3_reference_updates: 100000
   t4_seed: 904
   rhos: [1.0, 0.01]
