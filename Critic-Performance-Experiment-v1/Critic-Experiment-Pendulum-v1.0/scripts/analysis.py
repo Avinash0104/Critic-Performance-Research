@@ -118,10 +118,20 @@ def plot_offline_sweep(results_by_backbone: dict, out_path: str) -> None:
             continue
         color = colors.get(backbone, None)
 
-        steps = [e["step"] for e in seed_results[0]["offline_history"]]
-        returns = np.array([[e["eval_return"] for e in r["offline_history"]] for r in seed_results])
-        probe1 = np.array([[e["critic_plasticity"]["probe1"]["ratio"] for e in r["offline_history"]] for r in seed_results])
-        probe2 = np.array([[e["critic_plasticity"]["probe2"]["ratio"] for e in r["offline_history"]] for r in seed_results])
+        # Seeds can have unequal-length offline_history if this is read
+        # mid-run (a seed's history.json is written incrementally, so a
+        # seed further along has more entries than one just starting) -
+        # truncate to the shortest so the arrays below can stack cleanly.
+        lengths = [len(r["offline_history"]) for r in seed_results]
+        n = min(lengths)
+        if len(set(lengths)) > 1:
+            print(f"  {backbone}: seeds have unequal offline_history lengths {lengths} "
+                  f"(a run still in progress) - truncating to the shortest ({n} entries) for this plot")
+
+        steps = [e["step"] for e in seed_results[0]["offline_history"][:n]]
+        returns = np.array([[e["eval_return"] for e in r["offline_history"][:n]] for r in seed_results])
+        probe1 = np.array([[e["critic_plasticity"]["probe1"]["ratio"] for e in r["offline_history"][:n]] for r in seed_results])
+        probe2 = np.array([[e["critic_plasticity"]["probe2"]["ratio"] for e in r["offline_history"][:n]] for r in seed_results])
 
         for data, ax, label in [(returns, axes[0], backbone), (probe1, axes[1], f"{backbone} probe1"), (probe2, axes[2], f"{backbone} probe2")]:
             mean, std = data.mean(axis=0), data.std(axis=0)
@@ -165,8 +175,18 @@ def plot_online_sweep(branches_by_backbone: dict, out_path: str, metric: str = "
         for i, checkpoint_step in enumerate(checkpoint_steps):
             histories = by_checkpoint[checkpoint_step]
             shade = cmap(0.4 + 0.5 * i / max(len(checkpoint_steps) - 1, 1))
-            steps = [e["step"] for e in histories[0]]
-            values = np.array([[fn(e) for e in hist] for hist in histories])
+
+            # Same reasoning as plot_offline_sweep: a branch's own history is
+            # also written incrementally, so seeds can differ in length
+            # mid-run - truncate to the shortest before stacking.
+            lengths = [len(h) for h in histories]
+            n = min(lengths)
+            if len(set(lengths)) > 1:
+                print(f"  {backbone} @ offline step {checkpoint_step}: seeds have unequal "
+                      f"online_history lengths {lengths} - truncating to the shortest ({n}) for this plot")
+
+            steps = [e["step"] for e in histories[0][:n]]
+            values = np.array([[fn(e) for e in hist[:n]] for hist in histories])
             mean, std = values.mean(axis=0), values.std(axis=0)
             ax.plot(steps, mean, label=f"{backbone} @ offline step {checkpoint_step}", color=shade)
             ax.fill_between(steps, mean - std, mean + std, color=shade, alpha=0.15)

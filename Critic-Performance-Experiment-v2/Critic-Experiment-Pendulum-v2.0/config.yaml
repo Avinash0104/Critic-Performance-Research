@@ -6,7 +6,7 @@ threads: 1                        # CPU threads per process
 envs:
   pendulum:
     # v1.1's buffer, read only
-    data: ../../Critic-Performance-Experiment-v1/Critic-Experiment-Pendulum-v1.1/results/results/pendulum_offline_buffer.npz
+    data: ../../Critic-Performance-Experiment-v1/Critic-Experiment-Pendulum-v1.0/results/results/pendulum_offline_buffer.npz
 
 network:
   hidden_dim: 256

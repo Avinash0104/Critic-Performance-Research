@@ -1,0 +1,26 @@
+Stage 0: pendulum  (2026-12-12 20:17)
+ 1. PASS  19900 usable transitions
+ 2. PASS  same seed twice identical: True; stopped and resumed identical: True
+ 3. PASS  hidden [W, b] norms after 100 updates: largest relative error 1.0e-07
+ 4. PASS  InFeR loss 1.69e+03 (first 500 updates), 13.9 (by 2000); heads kept out of the tested network: True
+    information, seed 99 at 10000 updates (new critics' SRank 162):
+      A1: SRank 73, TD loss/rho^2 4.85 (1.00x A1), mean |Q| 159
+      A3: SRank 136, TD loss/rho^2 4.57 (0.94x A1), mean |Q| 157
+      A4: SRank 133, TD loss/rho^2 6.44 (1.33x A1), mean |Q| 1.39
+ 5. PASS  B1 output change 0.0e+00; B2 is k times the output to 7.7e-07; B3 SRank 75 for 82 (rank 2); B4 output change 9.6e-07; B4 output norm 1.727 for 1.727
+ 6. PASS  two T3 references: correlation 0.9998, relative MSE 0.04%
+ 7. PASS  new critics 0.013, 0.012, 0.011; v2's 100k critics 0.104, 0.102, 0.127
+    information, AUC per task, and the score:
+      new     score 0.013  t1 0.000  t2 0.142  t3 0.676  t4 0.000433  lr 0.003  step-0 error: t3 2.35e+05, t4 1.13
+      new     score 0.012  t1 0.000  t2 0.145  t3 0.678  t4 0.000398  lr 0.003  step-0 error: t3 2.36e+05, t4 1.11
+      new     score 0.011  t1 0.000  t2 0.136  t3 0.679  t4 0.000409  lr 0.003  step-0 error: t3 2.35e+05, t4 0.955
+      v2 100k score 0.104  t1 0.005  t2 0.180  t3 0.641  t4 0.0104  lr 0.0001  step-0 error: t3 5.92e+03, t4 3.91e+03
+      v2 100k score 0.102  t1 0.005  t2 0.175  t3 0.640  t4 0.0116  lr 0.0001  step-0 error: t3 5.95e+03, t4 3.82e+03
+      v2 100k score 0.127  t1 0.005  t2 0.189  t3 0.637  t4 0.0119  lr 0.0001  step-0 error: t3 5.99e+03, t4 3.88e+03
+ 8. PASS  effective learning rate 1.63e-03 unedited, 5.02e-04 with features x4
+ 9. PASS  NTK against finite differences: relative error 3.1e-11
+10. PASS  the reset keeps the hidden layers; its output layer is new critic 3001's
+11. PASS  T4 AUC 0.000, 0.000, 0.000; step-0 error equals the variance to 6.2e-08
+12. PASS  one test (T1-T4) 143 s; per training update: A1 2.64 ms, A2 3.34 ms, A3 4.86 ms, A4 5.64 ms
+
+All checks passed.
