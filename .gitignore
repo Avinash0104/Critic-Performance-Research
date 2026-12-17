@@ -7,3 +7,5 @@ __pycache__/
 **.zip
 PLAN.md
 Project Context/
+Critic-Performance-Experiment-v1/Critic-Experiment-LunarLander-v1.0/results/cal_ql/
+Critic-Performance-Experiment-v1/Critic-Experiment-LunarLander-v1.0/results/iql/
