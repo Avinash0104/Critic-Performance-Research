@@ -1,0 +1,335 @@
+{
+  "environments": {
+    "lunarlander": {
+      "final_length": 100000,
+      "new_critics_median": 0.02273412511534452,
+      "new_critics_worst": 0.028100298173689482,
+      "lost_plasticity_at_final_length": [
+        {
+          "condition": "plain",
+          "seed": 0
+        },
+        {
+          "condition": "plain",
+          "seed": 1
+        },
+        {
+          "condition": "plain",
+          "seed": 2
+        }
+      ],
+      "critics": [
+        {
+          "condition": "plain",
+          "seed": 0,
+          "updates": 10000,
+          "score": 0.07668764063921696,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 0,
+          "updates": 50000,
+          "score": 0.07442323952541666,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 0,
+          "updates": 100000,
+          "score": 0.07062115063058763,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 1,
+          "updates": 10000,
+          "score": 0.0930928331822205,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 1,
+          "updates": 50000,
+          "score": 0.07344848605099732,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 1,
+          "updates": 100000,
+          "score": 0.06779533642512582,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 2,
+          "updates": 10000,
+          "score": 0.07667864887334039,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 2,
+          "updates": 50000,
+          "score": 0.0617649510110532,
+          "lost_plasticity": true
+        },
+        {
+          "condition": "plain",
+          "seed": 2,
+          "updates": 100000,
+          "score": 0.053790342805260086,
+          "lost_plasticity": true
+        }
+      ],
+      "watch_test": {
+        "n_critics": 9,
+        "diagnostics": {
+          "dead": {
+            "correlation": 0.6160831149758972,
+            "inside": {
+              "seed 0": 0.8660254037844387,
+              "seed 1": 0.8660254037844387,
+              "seed 2": 0.8660254037844387
+            },
+            "passed": true
+          },
+          "dormant": {
+            "correlation": 0.4100454302903043,
+            "inside": {
+              "seed 0": 1.0,
+              "seed 1": -0.5,
+              "seed 2": 0.5
+            },
+            "passed": false
+          },
+          "fau": {
+            "correlation": 0.26666666666666666,
+            "inside": {
+              "seed 0": 1.0,
+              "seed 1": 1.0,
+              "seed 2": 1.0
+            },
+            "passed": false
+          },
+          "linearized": {
+            "correlation": 0.21009145170400448,
+            "inside": {
+              "seed 0": 1.0,
+              "seed 1": -1.0,
+              "seed 2": 0.0
+            },
+            "passed": false
+          },
+          "unevenness": {
+            "correlation": -0.9333333333333332,
+            "inside": {
+              "seed 0": -1.0,
+              "seed 1": -1.0,
+              "seed 2": -1.0
+            },
+            "passed": false
+          },
+          "weight_norm": {
+            "correlation": -0.7999999999999999,
+            "inside": {
+              "seed 0": -1.0,
+              "seed 1": -1.0,
+              "seed 2": -1.0
+            },
+            "passed": false
+          },
+          "srank": {
+            "correlation": -0.5666666666666667,
+            "inside": {
+              "seed 0": -0.5,
+              "seed 1": -0.5,
+              "seed 2": -1.0
+            },
+            "passed": true
+          }
+        }
+      },
+      "push_tests": {
+        "A": {
+          "add": {
+            "n": 3,
+            "lost": 3,
+            "carried_out": true
+          },
+          "remove": [
+            {
+              "critic": "plain_0_100000",
+              "gap": 0.04788702551524311,
+              "closed": 0.029195094820196277,
+              "control_closed": 0.0293971923173797,
+              "carried_out": false,
+              "helped": false
+            },
+            {
+              "critic": "plain_1_100000",
+              "gap": 0.0450612113097813,
+              "closed": 0.031242134640754662,
+              "control_closed": 0.028026510768026064,
+              "carried_out": false,
+              "helped": true
+            },
+            {
+              "critic": "plain_2_100000",
+              "gap": 0.031056217689915566,
+              "closed": 0.02596334691118999,
+              "control_closed": 0.011150509095207706,
+              "carried_out": false,
+              "helped": true
+            }
+          ],
+          "verdict": "pass"
+        },
+        "B": {
+          "add": {
+            "n": 3,
+            "lost": 3,
+            "carried_out": true
+          },
+          "remove": [
+            {
+              "critic": "plain_0_100000",
+              "gap": 0.04788702551524311,
+              "closed": 0.017919278520145597,
+              "control_closed": 0.013764918020872347,
+              "carried_out": false,
+              "helped": false
+            },
+            {
+              "critic": "plain_1_100000",
+              "gap": 0.0450612113097813,
+              "closed": 0.013048363545078906,
+              "control_closed": 0.009396767183522156,
+              "carried_out": false,
+              "helped": false
+            },
+            {
+              "critic": "plain_2_100000",
+              "gap": 0.031056217689915566,
+              "closed": 0.006102128068380522,
+              "control_closed": 0.0049505790093917895,
+              "carried_out": false,
+              "helped": false
+            }
+          ],
+          "verdict": "pass"
+        },
+        "C": {
+          "add": {
+            "n": 3,
+            "lost": 0,
+            "carried_out": true
+          },
+          "remove": [
+            {
+              "critic": "plain_0_100000",
+              "gap": 0.04788702551524311,
+              "closed": 0.003967978478899972,
+              "control_closed": null,
+              "carried_out": true,
+              "helped": false
+            },
+            {
+              "critic": "plain_1_100000",
+              "gap": 0.0450612113097813,
+              "closed": 0.009660365201447536,
+              "control_closed": null,
+              "carried_out": true,
+              "helped": false
+            },
+            {
+              "critic": "plain_2_100000",
+              "gap": 0.031056217689915566,
+              "closed": 0.0039452873652727,
+              "control_closed": null,
+              "carried_out": true,
+              "helped": false
+            }
+          ],
+          "verdict": "fail"
+        },
+        "D": {
+          "add": {
+            "n": 3,
+            "lost": 3,
+            "carried_out": true,
+            "control": {
+              "n": 3,
+              "lost": 3
+            }
+          },
+          "remove": [
+            {
+              "critic": "plain_0_100000",
+              "gap": 0.04788702551524311,
+              "closed": 0.055340294914235616,
+              "control_closed": 0.05835177591996539,
+              "carried_out": true,
+              "helped": false
+            },
+            {
+              "critic": "plain_1_100000",
+              "gap": 0.0450612113097813,
+              "closed": 0.05344141314265373,
+              "control_closed": 0.05442875345230648,
+              "carried_out": true,
+              "helped": false
+            },
+            {
+              "critic": "plain_2_100000",
+              "gap": 0.031056217689915566,
+              "closed": 0.04227667850761667,
+              "control_closed": 0.04648882801366985,
+              "carried_out": true,
+              "helped": false
+            }
+          ],
+          "verdict": "fail"
+        },
+        "E": {
+          "add": {
+            "n": 3,
+            "lost": 3,
+            "carried_out": true,
+            "control": {
+              "n": 3,
+              "lost": 3
+            }
+          },
+          "remove": [],
+          "verdict": "fail"
+        }
+      }
+    }
+  },
+  "conclusions": {
+    "dead": {
+      "lunarlander": "likely a cause"
+    },
+    "dormant": {
+      "lunarlander": "can cause the loss, not shown to be what happened"
+    },
+    "fau": {
+      "lunarlander": "can cause the loss, not shown to be what happened"
+    },
+    "linearized": {
+      "lunarlander": "can cause the loss, not shown to be what happened"
+    },
+    "unevenness": {
+      "lunarlander": "no evidence it is involved"
+    },
+    "weight_norm": {
+      "lunarlander": "no evidence it is involved"
+    },
+    "srank": {
+      "lunarlander": "warning sign, or not enough on its own"
+    }
+  },
+  "diverged_runs": []
+}

@@ -1,8 +1,4 @@
-"""Train one critic: one environment, one seed (PLAN.md sections 4 and 5).
-
-    python train.py --env lunarlander --seed 0
-    python train.py --env lunarlander --seed 0 --updates 250000 --resume
-"""
+"""Train one critic: one environment, one seed."""
 from __future__ import annotations
 
 import argparse
@@ -24,23 +20,23 @@ CHECKPOINTS = HERE / "checkpoints"
 LOGS = HERE / "results" / "train_logs"
 
 
-def new_critic(data: Data, cfg: dict, seed: int) -> QNetwork:
+def new_critic(data: Data, cfg: dict, seed: int):
     """New critic number `seed`: freshly initialised, never trained."""
     torch.manual_seed(seed)
     return QNetwork(data.obs_dim, data.act_dim, cfg["network"]["hidden_dim"])
 
 
-def random_network(data: Data, cfg: dict, seed: int) -> QNetwork:
+def random_network(data: Data, cfg: dict, seed: int):
     """A fixed random network (made-up rewards, offset networks). Leaves the global random state alone."""
     with torch.random.fork_rng(devices=[]):
         return new_critic(data, cfg, seed)
 
 
-def checkpoint_path(folder, env: str, condition: str, seed: int, updates: int) -> Path:
+def checkpoint_path(folder, env: str, condition: str, seed: int, updates: int):
     return Path(folder) / f"{env}_{condition}_seed{seed}_{updates}.pt"
 
 
-def load_critic(path, data: Data, cfg: dict) -> tuple[QNetwork, dict]:
+def load_critic(path, data: Data, cfg: dict):
     """A saved critic, and everything stored with it."""
     saved = torch.load(path, map_location="cpu", weights_only=True)
     q = QNetwork(data.obs_dim, data.act_dim, cfg["network"]["hidden_dim"])
@@ -49,8 +45,8 @@ def load_critic(path, data: Data, cfg: dict) -> tuple[QNetwork, dict]:
 
 
 def train(env: str, condition: str, seed: int, updates: int | None = None, resume: bool = False,
-          ckpt_dir: Path = CHECKPOINTS, log_dir: Path = LOGS) -> bool:
-    """Train and save checkpoints. Returns False if the run diverged."""
+          ckpt_dir: Path = CHECKPOINTS, log_dir: Path = LOGS):
+    """Trains a critic and saves its checkpoints, stopping if it diverges."""
     cfg = load_config()
     t = cfg["train"]
     torch.set_num_threads(cfg["threads"])
@@ -133,7 +129,7 @@ def train(env: str, condition: str, seed: int, updates: int | None = None, resum
     return True
 
 
-def main() -> None:
+def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--env", required=True, choices=ENVS)
     p.add_argument("--condition", default="plain", choices=CONDITIONS)

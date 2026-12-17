@@ -1,7 +1,3 @@
-"""The config file and the offline dataset.
-
-    python data.py        # describe the dataset
-"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,17 +10,12 @@ HERE = Path(__file__).resolve().parent
 ENVS = ("lunarlander",)
 
 
-def load_config() -> dict:
+def load_config():
     return yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))
 
 
 class Data:
-    """One offline dataset as tensors.
-
-    `usable` lists the rows that are trained and tested on: the episode truly
-    ended there, or the next row continues the same episode, so the next action
-    is known.
-    """
+    """Holds one offline dataset as tensors and the rows usable for training and testing."""
 
     def __init__(self, path: Path):
         d = np.load(path)
@@ -47,24 +38,24 @@ class Data:
         self.usable = torch.as_tensor(np.flatnonzero(ended | continues))
         self.obs_dim, self.act_dim = obs.shape[1], actions.shape[1]
 
-    def rows(self, n: int, seed: int) -> torch.Tensor:
+    def rows(self, n: int, seed: int):
         """`n` usable rows, always the same ones for a given seed."""
         g = torch.Generator().manual_seed(seed)
         return self.usable[torch.randperm(len(self.usable), generator=g)[:n]]
 
 
-def data_file(env: str, cfg: dict) -> Path:
+def data_file(env: str, cfg: dict):
     return (HERE / cfg["envs"][env]["data"]).resolve()
 
 
-def load_data(env: str, cfg: dict) -> Data:
+def load_data(env: str, cfg: dict):
     path = data_file(env, cfg)
     if not path.exists():
         raise SystemExit(f"{path} is missing. Check the path in config.yaml")
     return Data(path)
 
 
-def describe(env: str, data: Data) -> str:
+def describe(env: str, data: Data):
     r = data.rewards[data.usable]
     return (f"{env}: {len(data.obs)} rows, {len(data.usable)} usable, {int(data.dones.sum())} true ends; "
             f"reward mean {r.mean().item():.2f}, spread {r.std().item():.2f}, "

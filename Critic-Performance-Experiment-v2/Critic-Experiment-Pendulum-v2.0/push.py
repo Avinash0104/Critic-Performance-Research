@@ -1,11 +1,5 @@
-"""Push tests (PLAN.md section 9): change one property of a critic by hand.
-
-    python push.py --env pendulum                     # uses the worst learners in results/tests/
-    python push.py --env pendulum --worst A.pt B.pt   # or name them
-
-Writes the pushed critics to checkpoints/pushed/<env>/. Test them with
-    python test.py --env pendulum --critics "checkpoints/pushed/pendulum/*.pt"
-"""
+"""Push tests work by changing one property of a critic directly, adding it to new critics or removing it from the worst learners, with controls.
+The properties are dead units, linear units, uneven layer growth, large weights and low SRank."""
 from __future__ import annotations
 
 import argparse
@@ -27,11 +21,9 @@ PUSHED = CHECKPOINTS / "pushed"
 LAYERS = (0, 1)  # the two hidden layers
 
 
-# ---- the changes ----
-
 @torch.no_grad()
-def switch_off(q: QNetwork, states, actions, targets: list[float], gen: torch.Generator, bias: float) -> QNetwork:
-    """Push A: switch off random units until each hidden layer's dead share reaches its target."""
+def switch_off(q: QNetwork, states, actions, targets: list[float], gen: torch.Generator, bias: float):
+    """Push A: switches off random units until each layer reaches its target dead share."""
     q = copy.deepcopy(q)
     for layer in LAYERS:  # layer 1 first: it changes what layer 2 receives
         masks = unit_masks(q, states, actions)[layer]
@@ -39,7 +31,7 @@ def switch_off(q: QNetwork, states, actions, targets: list[float], gen: torch.Ge
         need = math.ceil(targets[layer] * units) - int(masks["dead"].sum())
         if need <= 0:
             continue
-        # leave linearized units alone, so that only one property changes (unless too few are left)
+        # skip linearized units so only one property changes
         free = torch.nonzero(~masks["dead"] & ~masks["linearized"]).flatten()
         if len(free) < need:
             free = torch.nonzero(~masks["dead"]).flatten()
@@ -50,7 +42,7 @@ def switch_off(q: QNetwork, states, actions, targets: list[float], gen: torch.Ge
 
 
 @torch.no_grad()
-def before_relu(q: QNetwork, states, actions, layer: int) -> torch.Tensor:
+def before_relu(q: QNetwork, states, actions, layer: int):
     h = torch.cat([states, actions], dim=-1)
     for i, linear in enumerate(q.trunk):
         z = linear(h)
@@ -62,8 +54,8 @@ def before_relu(q: QNetwork, states, actions, layer: int) -> torch.Tensor:
 
 @torch.no_grad()
 def make_linear(q: QNetwork, states, actions, all_states, all_actions, targets: list[float],
-                gen: torch.Generator, margin: float) -> QNetwork:
-    """Push B: raise random units' biases until they are active on all data, up to each layer's target share."""
+                gen: torch.Generator, margin: float):
+    """Push B: raises random units' biases until they are always active, up to each layer's target share."""
     q = copy.deepcopy(q)
     for layer in LAYERS:
         masks = unit_masks(q, states, actions)[layer]
@@ -81,11 +73,8 @@ def make_linear(q: QNetwork, states, actions, all_states, all_actions, targets: 
 
 
 @torch.no_grad()
-def rescale(q: QNetwork, multipliers: list[float]) -> QNetwork:
-    """Push C: weights of the three layers times k1, k2, k3; biases times k1, k1*k2, k1*k2*k3.
-
-    With k1*k2*k3 = 1 the outputs stay the same (ReLU keeps positive scalings).
-    """
+def rescale(q: QNetwork, multipliers: list[float]):
+    """Scale the three layers by k1, k2, k3; same outputs if k1*k2*k3 = 1."""
     q = copy.deepcopy(q)
     so_far = 1.0
     for linear, k in zip((*q.trunk, q.head), multipliers):
@@ -95,15 +84,15 @@ def rescale(q: QNetwork, multipliers: list[float]) -> QNetwork:
     return q
 
 
-def proportions(growth: list[float]) -> list[float]:
+def proportions(growth: list[float]):
     """Growth with the overall size taken out: the three numbers multiply to 1."""
     mean = math.prod(growth) ** (1.0 / len(growth))
     return [g / mean for g in growth]
 
 
 @torch.no_grad()
-def recycle(q: QNetwork, masks: list[torch.Tensor], data: Data, cfg: dict, seed: int) -> QNetwork:
-    """New random incoming weights for the marked units, sized like the kept units; outgoing weights 0."""
+def recycle(q: QNetwork, masks: list[torch.Tensor], data: Data, cfg: dict, seed: int):
+    """Redraws the incoming weights of the marked units and zeroes their outgoing weights."""
     fresh = random_network(data, cfg, seed)
     q = copy.deepcopy(q)
     outgoing = [q.trunk[1], q.head]
@@ -120,7 +109,7 @@ def recycle(q: QNetwork, masks: list[torch.Tensor], data: Data, cfg: dict, seed:
     return q
 
 
-def random_masks(masks: list[torch.Tensor], gen: torch.Generator) -> list[torch.Tensor]:
+def random_masks(masks: list[torch.Tensor], gen: torch.Generator):
     """The control for a removal: as many units per layer, picked at random from all units."""
     out = []
     for mask in masks:
@@ -131,18 +120,18 @@ def random_masks(masks: list[torch.Tensor], gen: torch.Generator) -> list[torch.
 
 
 @torch.no_grad()
-def scale_all(q: QNetwork, k: float) -> QNetwork:
-    """Push D: all three layers times k (biases times k, k^2, k^3). Same function, outputs times k^3."""
+def scale_all(q: QNetwork, k: float):
+    """All three layers times k. Same function, outputs times k^3."""
     return rescale(q, [k, k, k])
 
 
 @torch.no_grad()
-def scale_last(q: QNetwork, k: float) -> QNetwork:
-    """The control for push D: exactly the same function as scale_all(q, k), made by changing only the last layer."""
+def scale_last(q: QNetwork, k: float):
+    """Control for push D: same function as scale_all, changing only the last layer."""
     return rescale(q, [1.0, 1.0, k ** 3])
 
 
-def factor_for_norm(q: QNetwork, target: float) -> float:
+def factor_for_norm(q: QNetwork, target: float):
     """The k for which scale_all(q, k) has weight norm `target` (the norm grows with k)."""
     low, high = math.log(1e-3), math.log(1e3)
     for _ in range(60):
@@ -155,9 +144,8 @@ def factor_for_norm(q: QNetwork, target: float) -> float:
 
 
 @torch.no_grad()
-def unit_scales(q: QNetwork, layer: int, c: torch.Tensor) -> QNetwork:
-    """Push E: hidden unit u of `layer` gets incoming weights and bias times c[u] and outgoing weights divided by
-    c[u]. The function is unchanged (ReLU keeps positive scalings); the unit sizes, and so the SRank, change."""
+def unit_scales(q: QNetwork, layer: int, c: torch.Tensor):
+    """Rescale hidden units by c: same function, different SRank."""
     q = copy.deepcopy(q)
     q.trunk[layer].weight *= c[:, None]
     q.trunk[layer].bias *= c
@@ -166,10 +154,9 @@ def unit_scales(q: QNetwork, layer: int, c: torch.Tensor) -> QNetwork:
     return q
 
 
-def spread_for_srank(q: QNetwork, z: torch.Tensor, goal: float, largest: float, states, actions, eps: float) -> float:
-    """The smallest spread sigma, up to `largest`, for which unit sizes exp(sigma * z) in the last hidden layer
-    give an SRank of at most `goal` (the SRank falls as sigma grows)."""
-    def srank(sigma: float) -> int:
+def spread_for_srank(q: QNetwork, z: torch.Tensor, goal: float, largest: float, states, actions, eps: float):
+    """Finds the smallest spread of unit sizes that brings SRank down to `goal`."""
+    def srank(sigma: float):
         return effective_rank(unit_scales(q, 1, torch.exp(sigma * z)), states, actions, eps)
     if srank(0.0) <= goal:
         return 0.0
@@ -182,10 +169,7 @@ def spread_for_srank(q: QNetwork, z: torch.Tensor, goal: float, largest: float, 
     return high
 
 
-# ---- building the whole set ----
-# ---- building the whole set ----
-
-def shares(q: QNetwork, data: Data, cfg: dict) -> dict:
+def shares(q: QNetwork, data: Data, cfg: dict):
     """Per-layer and average shares on the diagnostic inputs."""
     d = cfg["diagnostics"]
     rows = data.rows(d["n_inputs"], d["input_seed"])
@@ -194,23 +178,23 @@ def shares(q: QNetwork, data: Data, cfg: dict) -> dict:
             (("dead", "dead_fraction"), ("dormant", "dormant_ratio"), ("linearized", "linearized_fraction"))}
 
 
-def average(values) -> float:
+def average(values):
     return sum(values) / len(values)
 
 
-def unevenness(q: QNetwork, reference: list[float]) -> float:
+def unevenness(q: QNetwork, reference: list[float]):
     growth = layer_growth(q, reference)
     return max(growth) / min(growth)
 
 
-def carried(intended: float, achieved: float, cfg: dict) -> dict:
+def carried(intended: float, achieved: float, cfg: dict):
     """Did the targeted diagnostic move at least half as far as intended?"""
     done = intended > 0 and achieved >= cfg["push"]["carried_out_fraction"] * intended
     return {"intended": intended, "achieved": achieved, "carried_out": bool(done)}
 
 
-def build(env: str, worst_paths: list[Path], out_dir: Path) -> list[dict]:
-    """Add each property to new critics 0-2 and remove it from the worst learners. One record per critic."""
+def build(env: str, worst_paths: list[Path], out_dir: Path):
+    """Builds the pushed critics: adds each property to new critics and removes it from the worst learners."""
     cfg = load_config()
     p = cfg["push"]
     torch.set_num_threads(cfg["threads"])
@@ -235,7 +219,7 @@ def build(env: str, worst_paths: list[Path], out_dir: Path) -> list[dict]:
     if not worst:
         raise SystemExit("no critic has lost plasticity: nothing to match the pushes to")
 
-    # matched strength: what the worst learners have on average, layer by layer
+    # matched to the worst learners, layer by layer
     worst_shares = [shares(q, data, cfg) for q, _ in worst]
     matched_dead = [average([s["dead"][i] for s in worst_shares]) for i in LAYERS]
     matched_lin = [average([s["linearized"][i] for s in worst_shares]) for i in LAYERS]
@@ -256,11 +240,10 @@ def build(env: str, worst_paths: list[Path], out_dir: Path) -> list[dict]:
         torch.save({"q": q.state_dict(), "meta": meta}, out_dir / f"{name}.pt")
         records.append(meta)
 
-    def targets(own: list[float], matched: list[float], least: float) -> list[float]:
+    def targets(own: list[float], matched: list[float], least: float):
         """What the worst learners have, but never less than `least` (and at most max_share)."""
         return [min(max(m, least, o), p["max_share"]) for o, m in zip(own, matched)]
 
-    # ---- add each property to new critics ----
     for seed in p["add_seeds"]:
         base = new_critic(data, cfg, seed)
         own = shares(base, data, cfg)
@@ -298,7 +281,6 @@ def build(env: str, worst_paths: list[Path], out_dir: Path) -> list[dict]:
             own_rank - goal_rank, own_rank - effective_rank(q, S, A, d["srank_eps"]), cfg)})
         save(unit_scales(base, 0, torch.exp(sigma * z)), {**meta, "push": "addcontrol_E"})
 
-    # ---- remove each property from the worst learners ----
     for n, (q, source) in enumerate(worst):
         meta = {k: source[k] for k in ("env", "condition", "seed", "updates")}
         masks = unit_masks(q, S, A, d["dormant_tau"])
@@ -328,7 +310,7 @@ def build(env: str, worst_paths: list[Path], out_dir: Path) -> list[dict]:
     return records
 
 
-def main() -> None:
+def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--env", required=True, choices=ENVS)
     p.add_argument("--worst", nargs="+", help="checkpoints of the worst learners (default: from the test results)")

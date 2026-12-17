@@ -1,5 +1,3 @@
-# Every number in PLAN.md. The code reads them from here.
-# Plain decimals on purpose: YAML reads "3e-4" as text.
 
 env: pendulum
 data: data/pendulum_offline_buffer.npz      # v1.1's buffer
@@ -17,14 +15,9 @@ train:
   log_every: 500
   seeds: [0, 1, 2]
   batch_seed_offset: 1000
-arms:
-  A1: {rho: 1.0,  project: false, infer: false}
-  A2: {rho: 0.01, project: true,  infer: false}
-  A3: {rho: 1.0,  project: false, infer: true, beta: 10.0, alpha: 1000.0}
-  A4: {rho: 0.01, project: true,  infer: true, beta: 10.0, alpha: 0.1}
-infer:                            # strengths per arm above, chosen on seed 99 (the paper's did not hold rank)
-  heads: 10
-  head_seed_offset: 2000
+setups:                           # the two ways of training
+  plain:      {rho: 1.0,  project: false}
+  scale_held: {rho: 0.01, project: true}     # rewards x rho, hidden weights kept at their starting size
 test:
   n_points: 1024                  # everything is measured on these
   task_points: 256                # the tasks use the first this many of them
@@ -33,27 +26,21 @@ test:
   batch_seed: 1234
   steps: 10000
   record_every: 25
-  final_window: [9500, 10000]    # the score is T2's median error here
+  final_window: [9500, 10000]    # the score is add_and_keep's median error here
   learning_rates: [0.00003, 0.0001, 0.0003, 0.001, 0.003]
-  t1_seed: 901
-  t2_seed: 902
-  t2_scale: 100000.0
-  t3_seed: 903
-  t3_reference_seed: 999
-  t3_reference_updates: 100000
-  t4_seed: 904
+  keep_seed: 902                 # add_and_keep: the random pattern
+  keep_scale: 100000.0
+  replace_seed: 904              # replace_pattern: the random pattern
   rhos: [1.0, 0.01]
 localize:
   checkpoints: [10000, 50000]
   head_seed_offset: 3000
+  low_share: 0.5                 # large_weights: draw in this share of the directions that vary least
+  same_output_tol: 0.00001       # small_weights: outputs may differ by at most this
+  weight_tol: 0.01               # large_weights: weight size within this of the trained critic's
+  max_spread: 0.05               # large_weights: largest spread of predictions, as a share of the trained critic's
   output_layer_fraction: 0.5
   hidden_layer_fraction: 0.2
-measure:
-  dormant_tau: 0.1
-  srank_eps: 0.01
-  ntk_points: 256
-  elr_steps: 100
-  elr_lr: 0.0003
 baseline:
   new_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   heldout_seeds: [10, 11, 12]
@@ -62,12 +49,10 @@ rules:
   suff_fraction: 0.5
   scale_q_fraction: 0.05
   feat_max_ratio: 2.0
-  srank_min_fraction: 0.8
-  off_target_band: [0.75, 1.33]
   td_max_ratio: 1.5
   edit_target_tol: 0.10
   edit_other_tol: 0.25
   # what each edit changes by design, so it is not counted as a side effect
-  edit_exempt: {B1: [norm_out], B2: [norm_out], B4: [feat1, feat2]}
+  edit_exempt: {big_features: [norm_out], big_predictions: [norm_out], big_output_weights: [feat1, feat2]}
   related_min_corr: 0.5
-  related_min_arms: 3
+  related_min_setups: 2

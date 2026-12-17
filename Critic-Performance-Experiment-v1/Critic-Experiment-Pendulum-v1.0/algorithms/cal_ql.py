@@ -1,28 +1,12 @@
-"""Cal-QL: CQL-style conservative offline pretraining, calibrated against a
-Monte-Carlo return-to-go lower bound, with online fine-tuning that reuses
-the exact same loss (Cal-QL's point is that nothing needs to change between
-offline and online).
-
-Simplification vs. the original paper: alpha_cql (the CQL penalty weight)
-is a fixed hyperparameter here rather than Lagrange-auto-tuned - adequate
-for a 2-layer MLP on a 3-D observation, and keeps the implementation
-legible.
-
-Sentinel: online-collected transitions don't have a real Monte-Carlo return
-yet (their episode hasn't finished when they're added), so they're stored
-with mc_return = NO_CALIBRATION, which makes the calibration max() a no-op
-for them while still applying normally to offline data.
-"""
 from __future__ import annotations
-
 import torch
 import torch.nn.functional as F
-
 from algorithms.networks import Actor, Critic, soft_update
-from algorithms.buffer import NO_CALIBRATION  # re-exported for callers
-
 
 class CalQL:
+    """Soft actor-critic with a conservative critic: next to the TD loss, a penalty pushes Q down on policy and random
+    actions (never below the Monte-Carlo return) and up on dataset actions, so Q is not overestimated off the data.
+    Online fine-tuning uses the same loss."""
     def __init__(self, obs_dim, act_dim, action_scale, action_bias, hidden_dims, device, lr=3e-4, gamma=0.99, tau=0.005, alpha_cql=5.0, num_cql_samples=4, seed=0):
         self.device = device
         self.gamma = gamma
@@ -42,7 +26,7 @@ class CalQL:
         self.alpha_opt = torch.optim.Adam([self.log_alpha], lr=lr)
         self.target_entropy = -act_dim
 
-    def _cql_penalty_term(self, s: torch.Tensor, mc_returns: torch.Tensor):
+    def cql_penalty_term(self, s: torch.Tensor, mc_returns: torch.Tensor):
         batch, n = s.shape[0], self.num_cql_samples
         s_rep = s.unsqueeze(1).expand(batch, n, -1).reshape(batch * n, -1)
 
@@ -66,7 +50,7 @@ class CalQL:
         logsumexp_q2 = torch.logsumexp(torch.cat([q2_pi, q2_rand], dim=1), dim=1, keepdim=True)
         return logsumexp_q1, logsumexp_q2
 
-    def update(self, batch) -> dict:
+    def update(self, batch):
         s, a, r, s2, d, mc_returns = batch
         alpha = self.log_alpha.exp().detach()
 
@@ -78,7 +62,7 @@ class CalQL:
         q1, q2 = self.critic(s, a)
         td_loss = F.mse_loss(q1, y) + F.mse_loss(q2, y)
 
-        logsumexp_q1, logsumexp_q2 = self._cql_penalty_term(s, mc_returns)
+        logsumexp_q1, logsumexp_q2 = self.cql_penalty_term(s, mc_returns)
         cql_loss = (logsumexp_q1 - q1).mean() + (logsumexp_q2 - q2).mean()
 
         critic_loss = td_loss + self.alpha_cql * cql_loss

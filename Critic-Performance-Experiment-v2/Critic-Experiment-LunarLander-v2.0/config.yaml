@@ -1,12 +1,10 @@
-# Every number in PLAN.md. The code reads them from here.
-# Plain decimals on purpose: YAML reads "3e-4" as text.
 
 threads: 1                        # CPU threads per process
 
 envs:
   lunarlander:
-    data: data/lunarlander_offline_buffer.npz   # v1.2's buffer (same in all six of its runs)
-    test_inputs: 1024             # with 256 points, new critics here score 0.000
+    data: data/lunarlander_offline_buffer.npz  
+    test_inputs: 1024             
 
 network:
   hidden_dim: 256
@@ -16,12 +14,11 @@ train:
   lr: 0.0003
   batch_size: 256
   tau: 0.005
-  seeds: [0, 1, 2]                # trained one after the other
+  seeds: [0, 1, 2]                
   updates: 100000
   extended_updates: 250000        # used only if no critic has lost plasticity at `updates`
   checkpoints: [10000, 50000, 100000]
   log_every: 1000                 # also how often divergence is checked
-  # diverged: mean |Q| on the data above (largest |reward| in use) / (1 - gamma)
 
 test:
   n_inputs: 256                   # points the random offset is learned on 
@@ -51,16 +48,16 @@ watch:
   min_correlation: 0.5
 
 push:
-  add_seeds: [0, 1, 2]            # new critics each property is added to
+  add_seeds: [0, 1, 2]            
   n_worst: 3                      # worst learners each property is removed from
   dead_bias: -0.1                 # push A
   min_share_dead: 0.70            # push A: the pushed share is never below this
   min_share_linearized: 0.50      # push B: the same
   max_share: 0.90                 # A, B: largest share; E: largest drop
   linear_margin: 0.1              # push B
-  v11_pattern: [0.16, 1.9, 3.3]   # push C: the weakest pattern used; rescaled so the product is exactly 1
+  v11_pattern: [0.16, 1.9, 3.3]   # push C: weakest pattern used; rescaled so the product is 1
   carried_out_fraction: 0.5
   remove_fraction: 0.5            # removing must close at least this share of the gap
-  norm_extra: 3.0                 # push D: the weight norm is at least this far above a new critic's (3.0 = four times)
-  min_drop_fraction: 0.90         # push E: the SRank is at least this far below a new critic's (share of it)
+  norm_extra: 3.0                 # push D: minimum weight norm above a new critic's (3.0 = four times)
+  min_drop_fraction: 0.90         # push E: minimum SRank drop below a new critic's (share)
   spread_max: 3.5                 # push E: largest spread of the log unit sizes

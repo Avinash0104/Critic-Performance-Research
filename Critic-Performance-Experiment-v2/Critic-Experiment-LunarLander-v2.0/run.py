@@ -1,14 +1,4 @@
-"""v2.2 (LunarLander): one seed per run, so seeds can run in parallel, then one combine run.
-
-    python run.py --seed 0          # also --seed 1 and --seed 2, each in its own notebook
-    python run.py --combine         # after all three: new critics, analysis, pushes, probes
-
-    --from FOLDER [FOLDER ...]      # first copy in the files of earlier runs found under these folders
-    --updates 250000                # with --seed: train longer (only if --combine asks for it)
-
-Safe to start again after a stop: finished training, tests and pushes are skipped.
-Results: results/summary.md, results/tests.csv, results/plots/, results/probes.csv.
-"""
+"""v2 one seed per run (--seed N), then one --combine run."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +17,7 @@ RESULTS = HERE / "results"
 began = time.time()
 
 
-def run(*args: str, allowed: tuple = (0,)) -> int:
+def run(*args: str, allowed: tuple = (0,)):
     print(f"\n>>> python {' '.join(args)}   [{(time.time() - began) / 60:.0f} min]", flush=True)
     code = subprocess.run([sys.executable, "-u", *args], cwd=HERE).returncode
     if code not in allowed:
@@ -35,8 +25,8 @@ def run(*args: str, allowed: tuple = (0,)) -> int:
     return code
 
 
-def collect(folders: list[str]) -> None:
-    """Copy checkpoints, test results and training logs of earlier runs into this folder."""
+def collect(folders: list[str]):
+    """Copies the checkpoints, test results and logs of earlier runs into this folder."""
     wanted = [
         (f"{ENV}_plain_seed*.pt", CHECKPOINTS),
         (f"{ENV}_plain_seed*.diverged", CHECKPOINTS),
@@ -49,7 +39,7 @@ def collect(folders: list[str]) -> None:
         copied = 0
         for pattern, target in wanted:
             for found in Path(folder).rglob(pattern):
-                # pushed critics ("__" in the name) are rebuilt and tested by --combine itself
+                # pushed critics are rebuilt by --combine
                 if "__" in found.name or (target / found.name).exists():
                     continue
                 target.mkdir(parents=True, exist_ok=True)
@@ -58,7 +48,7 @@ def collect(folders: list[str]) -> None:
         print(f"copied {copied} files from {folder}")
 
 
-def train_seed(seed: int, updates: int) -> None:
+def train_seed(seed: int, updates: int):
     if checkpoint_path(CHECKPOINTS, ENV, "plain", seed, updates).exists():
         print(f"seed {seed}: already trained to {updates}")
     elif (CHECKPOINTS / f"{ENV}_plain_seed{seed}.diverged").exists():
@@ -68,7 +58,7 @@ def train_seed(seed: int, updates: int) -> None:
         run("train.py", "--env", ENV, "--seed", str(seed), "--updates", str(updates), *resume, allowed=(0, 3))
 
 
-def one_seed(seed: int, updates: int) -> None:
+def one_seed(seed: int, updates: int):
     train_seed(seed, updates)
     if any(CHECKPOINTS.glob(f"{ENV}_plain_seed{seed}_*.pt")):
         run("test.py", "--env", ENV, "--critics", f"checkpoints/{ENV}_plain_seed{seed}_*.pt")
@@ -76,7 +66,7 @@ def one_seed(seed: int, updates: int) -> None:
           "then use --combine once all three seeds are done.")
 
 
-def combine(cfg: dict) -> None:
+def combine(cfg: dict):
     missing = [s for s in cfg["train"]["seeds"]
                if not checkpoint_path(CHECKPOINTS, ENV, "plain", s, cfg["train"]["updates"]).exists()
                and not (CHECKPOINTS / f"{ENV}_plain_seed{s}.diverged").exists()]
@@ -108,7 +98,7 @@ def combine(cfg: dict) -> None:
     print(f"\nDone in {(time.time() - began) / 3600:.1f} h. Results are in results/")
 
 
-def main() -> None:
+def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--seed", type=int, choices=[0, 1, 2])

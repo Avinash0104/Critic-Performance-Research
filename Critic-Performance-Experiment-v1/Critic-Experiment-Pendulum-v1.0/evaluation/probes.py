@@ -1,8 +1,7 @@
-
+"""Probes of plasticity: they test whether a trained critic can still learn something new, by fitting a copy of it
+and a fresh network to the same new task and comparing their errors."""
 from __future__ import annotations
-
 import copy
-
 import torch
 import torch.nn.functional as F
 
@@ -10,11 +9,9 @@ from algorithms.networks import Actor, QNetwork, soft_update
 
 
 def make_probe1_target(obs_dim: int, act_dim: int, hidden_dims, states: torch.Tensor,
-                        actions: torch.Tensor, device: torch.device) -> torch.Tensor:
-    """Draw the frozen random target function once per run (not per
-    checkpoint) - matching Probe 2's fixed random policy - so probe1_ratio's
-    trend over time isn't confounded by a different random target's
-    difficulty at every checkpoint."""
+                        actions: torch.Tensor, device: torch.device):
+    """Draw the frozen random target function once per run."""
+
     target_net = QNetwork(obs_dim, act_dim, hidden_dims[0]).to(device)
     for p in target_net.parameters():
         p.requires_grad_(False)
@@ -22,12 +19,12 @@ def make_probe1_target(obs_dim: int, act_dim: int, hidden_dims, states: torch.Te
         return target_net(states, actions)
 
 
-def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_dims, states: torch.Tensor, actions: torch.Tensor, target_y: torch.Tensor, probe_steps: int, lr: float, device: torch.device) -> dict:
-    """Probe 1: can a copy of the live critic still be fit to an arbitrary
-    new function, compared to a fresh network given the identical task?"""
+def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_dims, states: torch.Tensor, actions: torch.Tensor, target_y: torch.Tensor, probe_steps: int, lr: float, device: torch.device):
+    """Probe 1: fits a copy of the live critic and a fresh network to the same random function and compares them."""
+
     y = target_y
 
-    def _fit(net: QNetwork) -> float:
+    def fit(net: QNetwork):
         opt = torch.optim.Adam(net.parameters(), lr=lr)
         for _ in range(probe_steps):
             loss = F.mse_loss(net(states, actions), y)
@@ -38,19 +35,14 @@ def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_
             return F.mse_loss(net(states, actions), y).item()
 
     trained_copy = copy.deepcopy(current_q).to(device)
-    # Reinitialize only the output head before probing. The question is
-    # whether the TRUNK's representation can still support fitting an
-    # arbitrary new function - without this, the probe is dominated by how
-    # many optimizer steps it takes to unwind the live critic's existing
-    # output scale (e.g. ~-500 for a critic matching dataset returns, vs
-    # ~0 for a fresh net), which is an optimization artifact, not plasticity.
+    
     trained_copy.head = type(trained_copy.head)(
         trained_copy.head.in_features, trained_copy.head.out_features
     ).to(device)
-    trained_error = _fit(trained_copy)
+    trained_error = fit(trained_copy)
 
     fresh_net = QNetwork(obs_dim, act_dim, hidden_dims[0]).to(device)
-    fresh_error = _fit(fresh_net)
+    fresh_error = fit(fresh_net)
 
     return {
         "trained_error": trained_error,
@@ -59,12 +51,10 @@ def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_
     }
 
 
-def probe_td_other_policy(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_dims, random_policy: Actor, minibatches: list, lr: float, gamma: float, tau: float, device: torch.device) -> dict:
-    """Probe 2: can a copy of the live critic still be fit via TD to a
-    different policy's values, compared to a fresh
-    network given the identical transitions and bootstrap policy?"""
+def probe_td_other_policy(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_dims, random_policy: Actor, minibatches: list, lr: float, gamma: float, tau: float, device: torch.device):
+    """Probe 2: learns another policy's values by TD with a copy of the live critic and a fresh network, and compares them."""
 
-    def _run(net: QNetwork, target_net: QNetwork) -> float:
+    def run(net: QNetwork, target_net: QNetwork):
         opt = torch.optim.Adam(net.parameters(), lr=lr)
         last_loss = None
         for s, a, r, s2, d in minibatches:
@@ -81,11 +71,11 @@ def probe_td_other_policy(current_q: QNetwork, obs_dim: int, act_dim: int, hidde
 
     trained_copy = copy.deepcopy(current_q).to(device)
     trained_target = copy.deepcopy(trained_copy).to(device)
-    trained_error = _run(trained_copy, trained_target)
+    trained_error = run(trained_copy, trained_target)
 
     fresh_net = QNetwork(obs_dim, act_dim, hidden_dims[0]).to(device)
     fresh_target = copy.deepcopy(fresh_net).to(device)
-    fresh_error = _run(fresh_net, fresh_target)
+    fresh_error = run(fresh_net, fresh_target)
 
     return {
         "trained_error": trained_error,
@@ -94,9 +84,10 @@ def probe_td_other_policy(current_q: QNetwork, obs_dim: int, act_dim: int, hidde
     }
 
 
-def sample_td_minibatches(buffer, n: int, batch_size: int, device: torch.device, generator: torch.Generator) -> list:
-    """Pre-sample a fixed sequence of (s,a,r,s2,d) minibatches once, so both
+def sample_td_minibatches(buffer, n: int, batch_size: int, device: torch.device, generator: torch.Generator):
+    """Pre-sample a fixed sequence of minibatches once, so both
     probe runs within a single diagnostic call train on identical data."""
+    
     minibatches = []
     for _ in range(n):
         s, a, r, s2, d, _ = buffer.sample(batch_size, device, generator)

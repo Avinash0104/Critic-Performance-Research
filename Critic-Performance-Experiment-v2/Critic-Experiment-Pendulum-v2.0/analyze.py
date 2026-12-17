@@ -1,9 +1,3 @@
-"""Tables, the watch test, the push results and the conclusions (PLAN.md sections 8-11).
-
-    python analyze.py
-
-Reads results/tests/*.json and writes results/tests.csv and results/summary.md.
-"""
 from __future__ import annotations
 
 import csv
@@ -26,7 +20,7 @@ DIAGNOSTICS = {
 }
 
 
-def diverged_runs(ckpt_dir: Path) -> set[tuple]:
+def diverged_runs(ckpt_dir: Path):
     runs = set()
     for marker in Path(ckpt_dir).glob("*.diverged"):
         env, condition, seed = re.match(r"([a-z]+)_(.+)_seed(\d+)$", marker.stem).groups()
@@ -34,53 +28,53 @@ def diverged_runs(ckpt_dir: Path) -> set[tuple]:
     return runs
 
 
-def load_rows(folder: Path, ckpt_dir: Path = HERE / "checkpoints") -> list[dict]:
+def load_rows(folder: Path, ckpt_dir: Path = HERE / "checkpoints"):
     """One row per tested critic. Runs that diverged are left out."""
     rows = [json.loads(p.read_text()) for p in sorted(Path(folder).glob("*.json"))]
     bad = diverged_runs(ckpt_dir)
     return [r for r in rows if (r["environment"], r["condition"], r["seed"]) not in bad]
 
 
-def trained(rows: list[dict], env: str) -> list[dict]:
+def trained(rows: list[dict], env: str):
     return [r for r in rows if r["environment"] == env and r["condition"] in TRAINED and not r["push"]]
 
 
-def new_scores(rows: list[dict], env: str) -> list[float]:
+def new_scores(rows: list[dict], env: str):
     return [r["score"] for r in rows if r["environment"] == env and r["condition"] == "new" and not r["push"]]
 
 
-def has_lost_plasticity(score: float, new: list[float], cfg: dict) -> bool:
+def is_worse(score: float, new: list[float], cfg: dict):
     """Learns worse than every new critic, with a score at least 1.5 times their median."""
     return score > max(new) and score >= cfg["lost_plasticity"]["median_factor"] * statistics.median(new)
 
 
-def require_new(rows: list[dict], env: str, cfg: dict) -> list[float]:
+def checked_new_scores(rows: list[dict], env: str, cfg: dict):
     new, needed = new_scores(rows, env), cfg["lost_plasticity"]["n_new_critics"]
     if len(new) < needed:
         raise SystemExit(f"{env}: {len(new)} new critics tested, {needed} needed before others can be compared with them")
     return new
 
 
-def final_length(rows: list[dict], env: str) -> int | None:
+def final_length(rows: list[dict], env: str):
     return max((r["updates"] for r in trained(rows, env)), default=None)
 
 
-def worst_learners(rows: list[dict], env: str, cfg: dict) -> list[dict]:
+def worst_learners(rows: list[dict], env: str, cfg: dict):
     """The worst-scoring critics that lost plasticity, at the final length (at most push.n_worst)."""
-    new = require_new(rows, env, cfg)
+    new = checked_new_scores(rows, env, cfg)
     final = final_length(rows, env)
-    found = [r for r in trained(rows, env) if r["updates"] == final and has_lost_plasticity(r["score"], new, cfg)]
+    found = [r for r in trained(rows, env) if r["updates"] == final and is_worse(r["score"], new, cfg)]
     return sorted(found, key=lambda r: r["score"], reverse=True)[: cfg["push"]["n_worst"]]
 
 
-def rank_correlation(x: list[float], y: list[float]) -> float:
+def rank_correlation(x: list[float], y: list[float]):
     if len(x) < 3 or len(set(x)) < 2 or len(set(y)) < 2:
         return math.nan
     return float(spearmanr(x, y).statistic)
 
 
-def watch_test(rows: list[dict], env: str, cfg: dict) -> dict | None:
-    """Does each diagnostic follow the score across the plain critics (seeds x checkpoints)?"""
+def watch_test(rows: list[dict], env: str, cfg: dict):
+    """Tests whether each diagnostic follows the score across the plain critics."""
     final = final_length(rows, env)
     lengths = set(cfg["train"]["checkpoints"][:-1]) | {final}
     chosen = [r for r in trained(rows, env) if r["updates"] in lengths]
@@ -100,12 +94,12 @@ def watch_test(rows: list[dict], env: str, cfg: dict) -> dict | None:
     return {"n_critics": len(chosen), "diagnostics": results}
 
 
-def push_results(rows: list[dict], env: str, cfg: dict) -> dict:
-    """For pushes A to E: what adding and removing the property did, and the verdict."""
+def push_results(rows: list[dict], env: str, cfg: dict):
+    """Summarizes what adding and removing each property did, with the verdict."""
     mine = [r for r in rows if r["environment"] == env]
     if not any(r["push"] for r in mine):
         return {}
-    new = require_new(rows, env, cfg)
+    new = checked_new_scores(rows, env, cfg)
     median = statistics.median(new)
     by_key = {(r["condition"], r["seed"], r["updates"], r["push"]): r for r in mine}
 
@@ -115,12 +109,12 @@ def push_results(rows: list[dict], env: str, cfg: dict) -> dict:
         added = [r for r in mine if r["push"] == f"add_{letter}"]
         out["add"] = {
             "n": len(added),
-            "lost": sum(has_lost_plasticity(r["score"], new, cfg) for r in added),
+            "lost": sum(is_worse(r["score"], new, cfg) for r in added),
             "carried_out": len(added) == len(cfg["push"]["add_seeds"]) and all(r["carried_out"] for r in added),
         }
-        if letter in "DE":  # the control for adding: the same function, the property not changed
+        if letter in "DE":  # control for adding: same function, property unchanged
             held = [r for r in mine if r["push"] == f"addcontrol_{letter}"]
-            out["add"]["control"] = {"n": len(held), "lost": sum(has_lost_plasticity(r["score"], new, cfg) for r in held)}
+            out["add"]["control"] = {"n": len(held), "lost": sum(is_worse(r["score"], new, cfg) for r in held)}
         for removed in [r for r in mine if r["push"] == f"remove_{letter}"]:
             key = (removed["condition"], removed["seed"], removed["updates"])
             before = by_key[key + ("",)]["score"]
@@ -150,41 +144,36 @@ def push_results(rows: list[dict], env: str, cfg: dict) -> dict:
     return results
 
 
-def conclude(watch_passed: bool, push: str | None) -> str:
-    if push == "not run":
-        return "waiting for the push test"
-    if push in (None, "not carried out"):
-        return "warning sign only" if watch_passed else "no evidence"
-    return {
-        (True, "pass"): "likely a cause",
-        (True, "fail"): "warning sign, or not enough on its own",
-        (False, "pass"): "can cause the loss, not shown to be what happened",
-        (False, "fail"): "no evidence it is involved",
-    }[(watch_passed, push)]
-
-
-def conclusions(watch: dict, pushes: dict) -> dict:
+def conclusions(watch: dict, pushes: dict):
     out = {}
     for name, (_, letter) in DIAGNOSTICS.items():
+        passed = watch["diagnostics"][name]["passed"]
         push = None if letter is None else pushes.get(letter, {}).get("verdict", "not run")
-        out[name] = conclude(watch["diagnostics"][name]["passed"], push)
+        if push == "not run":
+            out[name] = "waiting for the push test"
+        elif push in (None, "not carried out"):
+            out[name] = "warning sign only" if passed else "no evidence"
+        else:
+            out[name] = {
+                (True, "pass"): "likely a cause",
+                (True, "fail"): "warning sign, or not enough on its own",
+                (False, "pass"): "can cause the loss, not shown to be what happened",
+                (False, "fail"): "no evidence it is involved",
+            }[(passed, push)]
     return out
 
 
-def next_steps(rows: list[dict], env: str, cfg: dict) -> list[str]:
-    """What the decision rules fixed in advance say (PLAN.md section 11)."""
-    new = require_new(rows, env, cfg)
+def next_steps(rows: list[dict], env: str, cfg: dict):
+    """What the pre-set decision rules say."""
+    new = checked_new_scores(rows, env, cfg)
     final = final_length(rows, env)
     index = {(r["condition"], r["seed"]): r for r in trained(rows, env) if r["updates"] == final}
-    lost = {key: has_lost_plasticity(r["score"], new, cfg) for key, r in index.items()}
-    lines = [f"final length {final}; new critics: median {statistics.median(new):.3f}, worst {max(new):.3f}",
-             "lost plasticity at the final length: "
-             + (", ".join(f"{c} seed{s}" for (c, s), v in sorted(lost.items()) if v)
-                                            or "none")]
-    return lines
+    lost = {key: is_worse(r["score"], new, cfg) for key, r in index.items()}
+    return {"final_length": final, "new_critics_median": statistics.median(new), "new_critics_worst": max(new),
+            "lost_plasticity_at_final_length": [{"condition": c, "seed": s} for (c, s), v in sorted(lost.items()) if v]}
 
 
-def write_csv(rows: list[dict], cfg: dict, path: Path) -> None:
+def write_csv(rows: list[dict], cfg: dict, path: Path):
     columns = []
     for row in rows:
         columns += [k for k in row if k not in columns]
@@ -195,67 +184,56 @@ def write_csv(rows: list[dict], cfg: dict, path: Path) -> None:
         for row in rows:
             new = new_scores(rows, row["environment"])
             judged = len(new) >= cfg["lost_plasticity"]["n_new_critics"] and not (row["condition"] == "new" and not row["push"])
-            writer.writerow({**row, "lost_plasticity": has_lost_plasticity(row["score"], new, cfg) if judged else ""})
+            writer.writerow({**row, "lost_plasticity": is_worse(row["score"], new, cfg) if judged else ""})
 
 
-def report(rows: list[dict], cfg: dict) -> str:
-    text = ["# v2 results so far", ""]
-    final_conclusions = {}
+def json_safe(x):
+    """Turns a result into plain JSON values: string keys, numbers, no NaN."""
+    if isinstance(x, dict):
+        return {str(k): json_safe(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple, set)):
+        return [json_safe(v) for v in x]
+    if x is None or isinstance(x, (bool, str)):
+        return x
+    if hasattr(x, "item"):
+        x = x.item()
+    if isinstance(x, float) and not math.isfinite(x):
+        return None if math.isnan(x) else ("inf" if x > 0 else "-inf")
+    return x
+
+
+def report(rows: list[dict], cfg: dict):
+    out = {"environments": {}}
+    found = {}
     for env in ENVS:
         if not trained(rows, env) or len(new_scores(rows, env)) < cfg["lost_plasticity"]["n_new_critics"]:
             continue
-        text += [f"## {env}", ""] + [f"- {line}" for line in next_steps(rows, env, cfg)] + [""]
-
-        text += ["| condition | seed | updates | score | early | lost plasticity |", "|---|---|---|---|---|---|"]
         new = new_scores(rows, env)
-        for r in sorted(trained(rows, env), key=lambda r: (TRAINED.index(r["condition"]), r["seed"], r["updates"])):
-            text.append(f"| {r['condition']} | {r['seed']} | {r['updates']} | {r['score']:.3f} | "
-                        f"{r['early_score']:.3f} | {'yes' if has_lost_plasticity(r['score'], new, cfg) else 'no'} |")
-        text.append("")
-
         watch = watch_test(rows, env, cfg)
         pushes = push_results(rows, env, cfg)
+        out["environments"][env] = {
+            **next_steps(rows, env, cfg),
+            "critics": [{"condition": r["condition"], "seed": r["seed"], "updates": r["updates"], "score": r["score"],
+                         "lost_plasticity": is_worse(r["score"], new, cfg)}
+                        for r in sorted(trained(rows, env), key=lambda r: (TRAINED.index(r["condition"]), r["seed"], r["updates"]))],
+            "watch_test": watch,
+            "push_tests": pushes,
+        }
         if watch:
-            text += [f"### Watch test ({watch['n_critics']} plain critics)", "",
-                     "| diagnostic | correlation | inside each seed | passes |", "|---|---|---|---|"]
-            for name, w in watch["diagnostics"].items():
-                inside = ", ".join(f"{c} {v:+.2f}" for c, v in w["inside"].items())
-                text.append(f"| {name} | {w['correlation']:+.2f} | {inside} | {'yes' if w['passed'] else 'no'} |")
-            text.append("")
-        if pushes:
-            text += ["### Push tests", "", "| push | added | removals that helped | verdict |",
-                     "|---|---|---|---|"]
-            for letter, p in pushes.items():
-                b = p["add"]
-                cell = (f"{b['lost']}/{b['n']} lost plasticity"
-                        + (f" (control {b['control']['lost']}/{b['control']['n']})" if "control" in b else "")
-                        + ("" if b["carried_out"] else " (not carried out)"))
-                helped = sum(c["helped"] and c["carried_out"] for c in p["remove"])
-                removals = f"{helped}/{len(p['remove'])}" if p["remove"] else "-"
-                text.append(f"| {letter} | {cell} | {removals} | {p['verdict']} |")
-            text.append("")
-        if watch:
-            final_conclusions[env] = conclusions(watch, pushes)
+            found[env] = conclusions(watch, pushes)
 
-    if final_conclusions:
-        envs = list(final_conclusions)
-        text += ["## Conclusions", "", "| diagnostic | " + " | ".join(envs) + " | same in both |",
-                 "|---|" + "---|" * (len(envs) + 1)]
-        for name in DIAGNOSTICS:
-            found = [final_conclusions[env][name] for env in envs]
-            same = "yes" if len(envs) == 2 and len(set(found)) == 1 else "no" if len(envs) == 2 else "-"
-            text.append(f"| {name} | " + " | ".join(found) + f" | {same} |")
-        text.append("")
-    return "\n".join(text)
+    if found:
+        envs = list(found)
+        out["conclusions"] = {name: {env: found[env][name] for env in envs} for name in DIAGNOSTICS}
+    return out
 
 
-SEED_COLOURS = ["#257de0", "#f47230", "#00b894"]  # blue, orange, aqua: fixed order, one per seed
+SEED_COLOURS = ["#257de0", "#f47230", "#00b894"]
 PLAIN_TEXT, GREY_TEXT, GRID = "#191919", "#666666", "#efefef"
 
 
-def write_plots(rows: list[dict], cfg: dict, folder: Path) -> list[Path]:
-    """One picture per environment: the score and each diagnostic at every checkpoint, one line per seed.
-    The grey band is the range of the new critics; on the score panel the dashed line is the loss line."""
+def write_plots(rows: list[dict], cfg: dict, folder: Path):
+    """Plots the score and each diagnostic at every checkpoint."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -301,20 +279,16 @@ def write_plots(rows: list[dict], cfg: dict, folder: Path) -> list[Path]:
     return written
 
 
-def main() -> None:
+def main():
     cfg = load_config()
     results = HERE / "results"
     rows = load_rows(results / "tests")
     if not rows:
         raise SystemExit("nothing tested yet")
     write_csv(rows, cfg, results / "tests.csv")
-    summary = report(rows, cfg)
-    (results / "summary.md").write_text(summary, encoding="utf-8")
-    print(summary)
-    for path in write_plots(rows, cfg, results / "plots"):
-        print("plot:", path)
-    for run in sorted(diverged_runs(HERE / "checkpoints")):
-        print("left out, diverged:", *run)
+    out = {**report(rows, cfg), "diverged_runs": [list(run) for run in sorted(diverged_runs(HERE / "checkpoints"))]}
+    (results / "results.json").write_text(json.dumps(json_safe(out), indent=2), encoding="utf-8")
+    write_plots(rows, cfg, results / "plots")
 
 
 if __name__ == "__main__":

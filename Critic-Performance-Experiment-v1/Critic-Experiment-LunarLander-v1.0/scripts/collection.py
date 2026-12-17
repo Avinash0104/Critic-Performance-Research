@@ -1,13 +1,3 @@
-"""Phase 0: build the fixed offline dataset for LunarLanderContinuous-v3.
-
-We need a *mediocre* behavior policy (the offline-RL analogue of D4RL's
-"medium" datasets) - good enough to produce informative transitions, far
-from optimal. We get one by training a plain SAC agent online for a short,
-deliberately under-converged budget, then rolling it out (with extra action
-noise for coverage) to fill a fixed buffer. That buffer, including
-per-transition discounted Monte-Carlo return-to-go (needed by Cal-QL's
-calibration term), is frozen to disk and is the only thing Phase 1 sees.
-"""
 from __future__ import annotations
 
 import gymnasium as gym
@@ -38,14 +28,14 @@ def collect_episode(env, actor: Actor, device, noise_std: float):
         act_list.append(action)
         rew_list.append(reward)
         next_obs_list.append(next_obs)
-        done_list.append(float(terminated))  # truncation isn't a true terminal for bootstrapping
+        done_list.append(float(terminated)) 
         obs = next_obs
     return obs_list, act_list, rew_list, next_obs_list, done_list
 
 
 def train_sac(env, obs_dim, act_dim, action_scale, action_bias, device, steps: int, seed: int):
-    """A compact, deliberately short SAC loop - just enough to produce a
-    non-trivial but imperfect policy for dataset collection."""
+    """Trains a short SAC agent to get a mediocre policy for collecting data."""
+    
     torch.manual_seed(seed)
     generator = torch.Generator().manual_seed(seed)
 

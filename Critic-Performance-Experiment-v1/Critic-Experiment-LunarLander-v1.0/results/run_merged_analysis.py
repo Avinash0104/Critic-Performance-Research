@@ -1,7 +1,7 @@
-"""Driver for analyzing the 6 merged LunarLander v1.1 runs (cal_ql/iql x seed0-2).
-Reuses scripts/analysis.py's functions against results/merged/."""
+"""Analyses the merged LunarLander runs: plasticity plots, offline sweep, online improvement plot and correlation summary."""
 import sys
 import os
+import runpy
 import json
 import numpy as np
 
@@ -114,8 +114,7 @@ for backbone in sweep_backbones:
 results_by_backbone = {b: r for b in sweep_backbones if (r := A.seed_results_from_history_files(HISTORY_DIR, b))}
 A.plot_offline_sweep(results_by_backbone, os.path.join(OUT_DIR, "offline_sweep.png"))
 
-branches_by_backbone = {b: r for b in sweep_backbones if (r := A.seed_branches_from_branch_files(BRANCHES_DIR, b))}
-A.plot_online_sweep(branches_by_backbone, os.path.join(OUT_DIR, "online_sweep.png"))
+runpy.run_path(os.path.join(os.path.dirname(__file__), "plot_online_improvement.py"))
 
 with open(os.path.join(OUT_DIR, "correlation_summary.json"), "w") as f:
     json.dump(all_correlations, f, indent=2)

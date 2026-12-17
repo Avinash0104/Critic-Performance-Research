@@ -1,13 +1,4 @@
-"""v1.1's two probes, run on saved v2 critics. Settings are v1.1's.
-
-    python probes.py
-
-Probe 1: reset the last layer, then fit a fixed random network's outputs (200 steps).
-Probe 2: keep the critic as it is and do TD learning for a fixed random policy (200 steps).
-ratio = new critic's final error / tested critic's final error (below 1 = worse than new).
-
-Writes <run>/results/probes.csv. Existing results are not changed.
-"""
+"""v1's two probes, run on saved v2 critics."""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +20,7 @@ FRESH_SEED = 12_345  # the new network each critic is compared with
 ACTION_SCALE, ACTION_BIAS = 1.0, 0.0  # LunarLander actions are in [-1, 1]
 
 
-def probe_random_target(q: QNetwork, states, actions, target_y) -> float:
+def probe_random_target(q: QNetwork, states, actions, target_y):
     net = copy.deepcopy(q)
     torch.manual_seed(SEED)  # the same new last layer for every critic
     net.head = torch.nn.Linear(net.head.in_features, net.head.out_features)
@@ -43,7 +34,7 @@ def probe_random_target(q: QNetwork, states, actions, target_y) -> float:
         return F.mse_loss(net(states, actions), target_y).item()
 
 
-def probe_td_other_policy(q: QNetwork, policy: Actor, minibatches: list, gamma: float, tau: float) -> float:
+def probe_td_other_policy(q: QNetwork, policy: Actor, minibatches: list, gamma: float, tau: float):
     net, target = copy.deepcopy(q), copy.deepcopy(q)
     torch.manual_seed(SEED + 1)  # the same sampled actions for every critic
     optimizer = torch.optim.Adam(net.parameters(), lr=LR)
@@ -61,7 +52,7 @@ def probe_td_other_policy(q: QNetwork, policy: Actor, minibatches: list, gamma: 
     return last
 
 
-def main() -> None:
+def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run", default=".", help="folder that holds checkpoints/ and results/")
     run = Path(p.parse_args().run)
@@ -89,7 +80,7 @@ def main() -> None:
     with torch.no_grad():
         target_y = target_net(states, actions)
 
-    def both(q: QNetwork) -> tuple[float, float]:
+    def both(q: QNetwork):
         return (probe_random_target(q, states, actions, target_y),
                 probe_td_other_policy(q, policy, minibatches, gamma, tau))
 

@@ -1,17 +1,8 @@
-"""Fixed-size and growing replay buffers, both storing Monte-Carlo
-return-to-go alongside transitions (needed by Cal-QL's calibration term).
-"""
 from __future__ import annotations
-
 import numpy as np
 import torch
 
-# Sentinel mc_return for online-collected transitions (their episode hasn't
-# finished when they're added, so no real Monte-Carlo return exists yet).
-# max(Q, NO_CALIBRATION) is a no-op, so Cal-QL's calibration term only ever
-# binds on genuine offline-buffer transitions.
 NO_CALIBRATION = -1e8
-
 
 class ReplayBuffer:
     def __init__(self, capacity: int, obs_dim: int, act_dim: int):
@@ -67,7 +58,7 @@ class ReplayBuffer:
         )
 
     @classmethod
-    def load(cls, path: str) -> "ReplayBuffer":
+    def load(cls, path: str):
         data = np.load(path)
         n, obs_dim = data["obs"].shape
         act_dim = data["actions"].shape[1]
@@ -84,9 +75,7 @@ class ReplayBuffer:
 
 
 class MixedBuffer:
-    """Samples a fixed fraction of each batch from a frozen offline buffer
-    and the rest from a growing online buffer - standard offline-to-online
-    fine-tuning practice (retain offline data during online phase)."""
+    """Draws part of each batch from the frozen offline buffer and the rest from the online buffer."""
 
     def __init__(self, offline_buffer: ReplayBuffer, online_capacity: int, offline_frac: float = 0.5):
         self.offline_buffer = offline_buffer

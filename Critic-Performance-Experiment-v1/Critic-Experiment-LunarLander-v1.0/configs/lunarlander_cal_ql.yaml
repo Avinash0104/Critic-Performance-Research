@@ -20,7 +20,7 @@ train:
   offline_frac: 0.5
   eval_every: 250000
   eval_episodes: 5
-  checkpoint_every: 250000  # must stay a multiple of eval_every (see pipeline.py's warning)
+  checkpoint_every: 250000 
 
 cal_ql:
   alpha_cql: 5.0

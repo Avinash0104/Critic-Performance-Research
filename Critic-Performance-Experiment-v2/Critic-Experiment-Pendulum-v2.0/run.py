@@ -1,22 +1,9 @@
-"""Run the whole experiment, one step after the other (PLAN.md section 11).
-
-    python run.py
-
-1. Train the plain critics, one seed after the other.
-2. Test the 10 new critics and every saved critic, then write the tables and plots.
-3. If no critic has lost plasticity, train the same runs longer and test again.
-   If still none has, stop and report that.
-4. Otherwise build the pushed critics from the worst learners, test them, and write the results.
-
-Safe to start again after a stop: finished training, tests and pushes are skipped.
-Results: results/summary.md, results/tests.csv, results/plots/.
-"""
+"""Run the whole experiment: train, test, push, report."""
 from __future__ import annotations
 
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import analyze
 from data import HERE, load_config
@@ -26,7 +13,7 @@ ENV = "pendulum"
 began = time.time()
 
 
-def run(*args: str, allowed: tuple = (0,)) -> int:
+def run(*args: str, allowed: tuple = (0,)):
     print(f"\n>>> python {' '.join(args)}   [{(time.time() - began) / 60:.0f} min]", flush=True)
     code = subprocess.run([sys.executable, *args], cwd=HERE).returncode
     if code not in allowed:
@@ -34,7 +21,7 @@ def run(*args: str, allowed: tuple = (0,)) -> int:
     return code
 
 
-def train_all(cfg: dict, updates: int) -> None:
+def train_all(cfg: dict, updates: int):
     for seed in cfg["train"]["seeds"]:
         if checkpoint_path(CHECKPOINTS, ENV, "plain", seed, updates).exists():
             print(f"seed {seed}: already trained to {updates}")
@@ -45,18 +32,18 @@ def train_all(cfg: dict, updates: int) -> None:
             run("train.py", "--env", ENV, "--seed", str(seed), "--updates", str(updates), *resume, allowed=(0, 3))
 
 
-def test_all(cfg: dict) -> None:
+def test_all(cfg: dict):
     new = [str(s) for s in range(cfg["lost_plasticity"]["n_new_critics"])]
     run("test.py", "--env", ENV, "--new", *new)
     run("test.py", "--env", ENV, "--critics", f"checkpoints/{ENV}_plain_seed*.pt")
     run("analyze.py")
 
 
-def worst_learners(cfg: dict) -> list[dict]:
+def worst_learners(cfg: dict):
     return analyze.worst_learners(analyze.load_rows(HERE / "results" / "tests"), ENV, cfg)
 
 
-def main() -> None:
+def main():
     cfg = load_config()
     t = cfg["train"]
 
@@ -71,7 +58,7 @@ def main() -> None:
         worst = worst_learners(cfg)
         if not worst:
             print("\nStill no critic has lost plasticity. Stopping here, as the plan says: "
-                  "there is nothing to match the pushes to. Results are in results/summary.md.")
+                  "there is nothing to match the pushes to. Results are in results/results.json.")
             return
 
     print("\nWorst learners:", *[f"seed {r['seed']} at {r['updates']} updates (score {r['score']:.3f})" for r in worst])
@@ -79,7 +66,7 @@ def main() -> None:
         run("push.py", "--env", ENV)
     run("test.py", "--env", ENV, "--critics", f"checkpoints/pushed/{ENV}/*.pt")
     run("analyze.py")
-    print(f"\nDone in {(time.time() - began) / 3600:.1f} h. Results: results/summary.md, results/tests.csv, results/plots/")
+    print(f"\nDone in {(time.time() - began) / 3600:.1f} h. Results: results/results.json, results/tests.csv, results/plots/")
 
 
 if __name__ == "__main__":

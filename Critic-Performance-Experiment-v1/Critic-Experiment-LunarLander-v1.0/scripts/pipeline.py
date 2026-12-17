@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import glob
@@ -23,7 +22,7 @@ from algorithms.networks import Actor
 from evaluation.diagnostics import effective_rank, per_layer_activation_diagnostics, weight_norm
 from evaluation.probes import make_probe1_target, probe_random_target, probe_td_other_policy, sample_td_minibatches
 from collection import build_offline_dataset
-from analysis import plot_offline_sweep, plot_online_sweep
+from analysis import plot_offline_sweep
 
 
 def make_env():
@@ -35,11 +34,10 @@ def make_env():
     return env, obs_dim, act_dim, action_scale, action_bias
 
 
-DATASET_SEED = 0  # fixed, independent of training seed - the offline buffer must be
-                   # identical no matter which (backbone, seed) run builds it first
+DATASET_SEED = 0 
 
 
-def load_buffer(cfg: dict) -> ReplayBuffer:
+def load_buffer(cfg: dict):
     path = cfg["dataset"]["buffer_path"]
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -68,13 +66,12 @@ def build_agent(cfg, obs_dim, act_dim, action_scale, action_bias, device):
             obs_dim, act_dim, action_scale, action_bias, hidden_dims, device,
             lr=t["lr"], gamma=t["gamma"], tau=t["tau"],
             expectile=cfg["iql"]["expectile"], awr_beta=cfg["iql"]["awr_beta"], awr_clip=cfg["iql"]["awr_clip"],
-            seed=cfg["seed"],
         )
     raise ValueError(f"unknown backbone {cfg['backbone']}")
 
 
 @torch.no_grad()
-def evaluate(actor, env, episodes: int, device) -> float:
+def evaluate(actor, env, episodes: int, device):
     returns = []
     for _ in range(episodes):
         obs, _ = env.reset()
@@ -89,13 +86,7 @@ def evaluate(actor, env, episodes: int, device) -> float:
     return float(np.mean(returns))
 
 
-def collect_plasticity_metrics(agent, obs_dim: int, act_dim: int, hidden_dims, buffer, random_policy: Actor, probe_states: torch.Tensor, probe_actions: torch.Tensor, probe1_target_y: torch.Tensor, diag_cfg: dict, gamma: float, tau: float, device: torch.device, diag_generator: torch.Generator) -> dict:
-    """Calls straight into evaluation.diagnostics (both Q-twins, cheap
-    forward-pass metrics) and evaluation.probes (Q1 only, compute control)
-    and combines the results. `diag_generator` must be dedicated to
-    diagnostics, separate from the main training loop's own generator -
-    otherwise running this would silently change the training run's future
-    minibatch sequence."""
+def collect_plasticity_metrics(agent, obs_dim: int, act_dim: int, hidden_dims, buffer, random_policy: Actor, probe_states: torch.Tensor, probe_actions: torch.Tensor, probe1_target_y: torch.Tensor, diag_cfg: dict, gamma: float, tau: float, device: torch.device, diag_generator: torch.Generator):
     metrics = {}
     for name, q in [("q1", agent.critic.q1), ("q2", agent.critic.q2)]:
         metrics[f"{name}_activation"] = per_layer_activation_diagnostics(
@@ -120,7 +111,7 @@ def collect_plasticity_metrics(agent, obs_dim: int, act_dim: int, hidden_dims, b
     return metrics
 
 
-def save_checkpoint(agent, cfg: dict, phase_name: str, step: int, out_dir: str) -> None:
+def save_checkpoint(agent, cfg: dict, phase_name: str, step: int, out_dir: str):
     backbone, seed = cfg["backbone"], cfg["seed"]
     ckpt_dir = os.path.join(out_dir, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
@@ -181,7 +172,7 @@ def load_checkpoint(path: str, device: torch.device):
         agent = IQL(
             obs_dim, act_dim, state["action_scale"], state["action_bias"], hidden_dims, device,
             lr=state["lr"], gamma=state["gamma"], tau=state["tau"],
-            expectile=state["expectile"], awr_beta=state["awr_beta"], awr_clip=state["awr_clip"], seed=state["seed"],
+            expectile=state["expectile"], awr_beta=state["awr_beta"], awr_clip=state["awr_clip"],
         )
     else:
         raise ValueError(f"unknown backbone {backbone}")
@@ -215,7 +206,7 @@ def load_checkpoint(path: str, device: torch.device):
     return agent, state["step"]
 
 
-def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_dim: int, act_dim: int, hidden_dims, random_policy, probe_states, probe_actions, probe1_target_y, device: torch.device, fixed_seed: int, out_dir: str, eval_every: int | None = None) -> dict:
+def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_dim: int, act_dim: int, hidden_dims, random_policy, probe_states, probe_actions, probe1_target_y, device: torch.device, fixed_seed: int, out_dir: str, eval_every: int | None = None):
     agent, checkpoint_step = load_checkpoint(checkpoint_path, device)
 
     env, _, _, _, _ = make_env()
@@ -295,7 +286,7 @@ def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_d
             history.append(entry)
             print(f"  [online step {step}] eval_return={ret:.2f} {summarize_plasticity(diag)}")
 
-            # Persist this branch's result incrementally, so a resume
+            # Persist this branch's result incrementally, so resuming
             # reloads real data instead of recomputing it.
             with open(branch_cache_path, "w") as f:
                 json.dump({"checkpoint_step": checkpoint_step, "pre_branch_return": pre_branch_return,
@@ -310,7 +301,7 @@ def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_d
     }
 
 
-def find_offline_checkpoints(checkpoint_dir: str, backbone: str, seed: int) -> list[tuple[int, str]]:
+def find_offline_checkpoints(checkpoint_dir: str, backbone: str, seed: int):
     pattern = os.path.join(checkpoint_dir, f"{backbone}_seed{seed}_offline_step*.pt")
     checkpoints = []
     for path in glob.glob(pattern):
@@ -320,7 +311,7 @@ def find_offline_checkpoints(checkpoint_dir: str, backbone: str, seed: int) -> l
     return sorted(checkpoints)
 
 
-def find_online_checkpoints(checkpoint_dir: str, backbone: str, seed: int, from_offline_step: int) -> list[tuple[int, str]]:
+def find_online_checkpoints(checkpoint_dir: str, backbone: str, seed: int, from_offline_step: int):
     pattern = os.path.join(checkpoint_dir, f"{backbone}_seed{seed}_online_from{from_offline_step}_step*.pt")
     checkpoints = []
     for path in glob.glob(pattern):
@@ -330,15 +321,13 @@ def find_online_checkpoints(checkpoint_dir: str, backbone: str, seed: int, from_
     return sorted(checkpoints)
 
 
-def _resolve_seeds(seeds, base_seed: int) -> list[int]:
-    """`seeds` is either a count (first N seeds from base_seed, old behavior)
-    or an explicit list of specific seeds (e.g. [1] for just seed 1)."""
+def resolve_seeds(seeds, base_seed: int):
     if isinstance(seeds, int):
         return [base_seed + i for i in range(seeds)]
     return list(seeds)
 
 
-def run_online_sweep(configs: list[str], checkpoint_dir: str, n_seeds, device: torch.device, out_dir: str, online_steps: int = 250_000, eval_every: int = 250_000) -> dict:
+def run_online_sweep(configs: list[str], checkpoint_dir: str, n_seeds, device: torch.device, out_dir: str, online_steps: int = 250_000, eval_every: int = 250_000):
 
     os.makedirs(out_dir, exist_ok=True)
 
@@ -356,7 +345,7 @@ def run_online_sweep(configs: list[str], checkpoint_dir: str, n_seeds, device: t
         checkpoints_dir = os.path.join(checkpoint_dir, "checkpoints")
 
         seed_results = []
-        for seed in _resolve_seeds(n_seeds, base_seed):
+        for seed in resolve_seeds(n_seeds, base_seed):
             cfg = {**base_cfg, "seed": seed}
 
             seed_out_path = os.path.join(out_dir, f"{backbone}_seed{seed}_branches.json")
@@ -423,7 +412,7 @@ def run_online_sweep(configs: list[str], checkpoint_dir: str, n_seeds, device: t
     return branches_by_backbone
 
 
-def summarize_plasticity(diag: dict) -> str:
+def summarize_plasticity(diag: dict):
     q1_mean = diag["q1_activation"]["mean"]
     return (f"q1[fau={q1_mean['fau']:.3f} dormant={q1_mean['dormant_ratio']:.3f} "
             f"dead={q1_mean['dead_fraction']:.3f} lin={q1_mean['linearized_fraction']:.3f} "
@@ -431,7 +420,7 @@ def summarize_plasticity(diag: dict) -> str:
             f"probe1_ratio={diag['probe1']['ratio']:.3f} probe2_ratio={diag['probe2']['ratio']:.3f}")
 
 
-def run_offline(agent, buffer, cfg, eval_env, device, generator, diag_generator, n_steps: int, obs_dim, act_dim, hidden_dims, random_policy, probe_states, probe_actions, probe1_target_y, out_dir: str, start_step: int = 0, history: list | None = None) -> list:
+def run_offline(agent, buffer, cfg, eval_env, device, generator, diag_generator, n_steps: int, obs_dim, act_dim, hidden_dims, random_policy, probe_states, probe_actions, probe1_target_y, out_dir: str, start_step: int = 0, history: list | None = None):
     t = cfg["train"]
     diag_cfg = cfg["diagnostics"]
     history = history if history is not None else []
@@ -461,7 +450,7 @@ def run_offline(agent, buffer, cfg, eval_env, device, generator, diag_generator,
     return history
 
 
-def run_offline_sweep(configs: list[str], n_seeds, device: torch.device, out_dir: str) -> dict:
+def run_offline_sweep(configs: list[str], n_seeds, device: torch.device, out_dir: str):
     results_by_backbone = {}
     for config in configs:
         with open(config) as f:
@@ -470,7 +459,7 @@ def run_offline_sweep(configs: list[str], n_seeds, device: torch.device, out_dir
         backbone = base_cfg["backbone"]
 
         seed_results = []
-        for seed in _resolve_seeds(n_seeds, base_seed):
+        for seed in resolve_seeds(n_seeds, base_seed):
             cfg = {**base_cfg, "seed": seed}
             history_path = os.path.join(out_dir, f"{backbone}_seed{seed}_history.json")
 
@@ -548,11 +537,7 @@ def run_offline_sweep(configs: list[str], n_seeds, device: torch.device, out_dir
     return results_by_backbone
 
 
-def run_one(config: str, seed: int, device: torch.device, out_dir: str = "results", online_steps: int = 250_000, eval_every: int = 250_000) -> None:
-    """One algorithm, one seed: offline sweep, then the online branching
-    sweep off every checkpoint it saved. Meant to be the entire body of one
-    notebook, so several of these can be run in parallel across notebooks -
-    each is self-contained and only ever touches its own backbone+seed's files."""
+def run_one(config: str, seed: int, device: torch.device, out_dir: str = "results", online_steps: int = 250_000, eval_every: int = 250_000):
     os.makedirs(out_dir, exist_ok=True)
     run_offline_sweep([config], [seed], device, out_dir)
     run_online_sweep([config], out_dir, [seed], device, os.path.join(out_dir, "branches"), online_steps=online_steps, eval_every=eval_every)
@@ -566,10 +551,9 @@ def main():
     os.makedirs("results", exist_ok=True)
 
     results = run_offline_sweep(configs, n_seeds, device, "results")
-    branches = run_online_sweep(configs, "results", n_seeds, device, "results/branches", online_steps=online_steps, eval_every=eval_every)
+    run_online_sweep(configs, "results", n_seeds, device, "results/branches", online_steps=online_steps, eval_every=eval_every)
 
     plot_offline_sweep(results, os.path.join("results", "offline_sweep.png"))
-    plot_online_sweep(branches, os.path.join("results", "online_sweep.png"))
 
 
 if __name__ == "__main__":

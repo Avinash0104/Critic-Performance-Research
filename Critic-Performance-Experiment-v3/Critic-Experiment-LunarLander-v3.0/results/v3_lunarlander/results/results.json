@@ -1,0 +1,344 @@
+{
+  "env": "lunarlander",
+  "new_critics": {
+    "1": {
+      "median": 0.005806577841514926,
+      "worst": 0.007862455554498264
+    },
+    "0.01": {
+      "median": 0.0342320156172954,
+      "worst": 0.049725531981420545
+    }
+  },
+  "worst_checkpoint": 50000,
+  "conclusions": [
+    {
+      "property": "scale (any form)",
+      "necessary": "yes",
+      "sufficient": true,
+      "related": false,
+      "conclusion": "the plan's table has no row for this combination"
+    },
+    {
+      "property": "scale: hidden features",
+      "necessary": "yes",
+      "sufficient": false,
+      "related": false,
+      "conclusion": "the plan's table has no row for this combination"
+    },
+    {
+      "property": "scale: output",
+      "necessary": "yes",
+      "sufficient": true,
+      "related": false,
+      "conclusion": "the plan's table has no row for this combination"
+    }
+  ],
+  "where_the_loss_sits": [
+    {
+      "setup": "plain",
+      "updates": 10000,
+      "share": 0.9119117641543589,
+      "low": 0.7950595810676966,
+      "high": 0.9967661426072976,
+      "where": "output layer"
+    },
+    {
+      "setup": "plain",
+      "updates": 50000,
+      "share": 0.9510874564665253,
+      "low": 0.9133989475402026,
+      "high": 0.9812196831789753,
+      "where": "output layer"
+    },
+    {
+      "setup": "scale_held",
+      "updates": 10000,
+      "share": 3.910405485234994,
+      "low": 1.8968401186166077,
+      "high": 5.9100237956405515,
+      "where": "output layer"
+    }
+  ],
+  "weights_or_old_predictions": [
+    {
+      "updates": 10000,
+      "versions": {
+        "new_output_layer": {
+          "share": 0.9119117641543589,
+          "failed": [],
+          "n": 3
+        },
+        "small_weights": {
+          "share": 0.0070291128031015615,
+          "failed": [],
+          "n": 3
+        },
+        "large_weights": {
+          "share": 0.7216401657811629,
+          "failed": [],
+          "n": 3
+        }
+      },
+      "reading": "the loss is the burden of keeping large predictions"
+    },
+    {
+      "updates": 50000,
+      "versions": {
+        "new_output_layer": {
+          "share": 0.9510874564665253,
+          "failed": [],
+          "n": 3
+        },
+        "small_weights": {
+          "share": 0.04860641400940972,
+          "failed": [],
+          "n": 3
+        },
+        "large_weights": {
+          "share": 0.5291274204058222,
+          "failed": [],
+          "n": 3
+        }
+      },
+      "reading": "the loss is the burden of keeping large predictions"
+    }
+  ],
+  "replace_pattern": {
+    "reading": "worse on both",
+    "plain_replace_auc": [
+      0.0008419831491245229,
+      0.0008392344053392037,
+      0.0010103371747051887
+    ],
+    "new_largest_replace_auc": 0.0007802539026006356
+  },
+  "training": {
+    "updates_checked": [
+      50000
+    ],
+    "scale_held_carried_out": true,
+    "failed": [],
+    "closed_share_per_seed": {
+      "50000": [
+        1.159287857886743,
+        1.1566500799707988,
+        1.0295097737993026
+      ]
+    },
+    "prevents_the_loss": true
+  },
+  "scores": {
+    "500": {
+      "plain": 0.006817764215206853,
+      "scale_held": 0.03344928347352264
+    },
+    "1000": {
+      "plain": 0.009380701096720213,
+      "scale_held": 0.03221512380553962
+    },
+    "2000": {
+      "plain": 0.012976616578497116,
+      "scale_held": 0.03930580035308639
+    },
+    "5000": {
+      "plain": 0.03038101160615785,
+      "scale_held": 0.04499943075990779
+    },
+    "10000": {
+      "plain": 0.04683383837003935,
+      "scale_held": 0.04081629508498264
+    },
+    "25000": {
+      "plain": 0.0656849843006733,
+      "scale_held": 0.03630685508890512
+    },
+    "50000": {
+      "plain": 0.06899787609988596,
+      "scale_held": 0.026659586772157184
+    }
+  },
+  "edits": {
+    "plain_gap": 0.06319129825837104,
+    "big_features": {
+      "carried_out": true,
+      "sufficient": false,
+      "passed": 0,
+      "critics": [
+        {
+          "seed": 10,
+          "score": 0.007931109493638016,
+          "factors": {
+            "a": 0.8684865640458841,
+            "b_s": 6.353999666125978
+          },
+          "failed": []
+        },
+        {
+          "seed": 11,
+          "score": 0.004956861548212246,
+          "factors": {
+            "a": 0.8644999152337604,
+            "b_s": 6.814301794467809
+          },
+          "failed": []
+        },
+        {
+          "seed": 12,
+          "score": 0.006238107401983772,
+          "factors": {
+            "a": 0.9968173686595583,
+            "b_s": 6.83421561487114
+          },
+          "failed": []
+        }
+      ]
+    },
+    "big_predictions": {
+      "carried_out": true,
+      "sufficient": true,
+      "passed": 3,
+      "critics": [
+        {
+          "seed": 10,
+          "score": 0.23424915239685998,
+          "factors": {
+            "k": 891.450946630273
+          },
+          "failed": []
+        },
+        {
+          "seed": 11,
+          "score": 0.21442984924095232,
+          "factors": {
+            "k": 456.36239461176575
+          },
+          "failed": []
+        },
+        {
+          "seed": 12,
+          "score": 0.1728369738054182,
+          "factors": {
+            "k": 927.8365954474712
+          },
+          "failed": []
+        }
+      ]
+    },
+    "big_output_weights": {
+      "carried_out": true,
+      "sufficient": false,
+      "passed": 0,
+      "critics": [
+        {
+          "seed": 10,
+          "score": 0.015101738138472839,
+          "factors": {
+            "c": 13.58015752916316
+          },
+          "failed": []
+        },
+        {
+          "seed": 11,
+          "score": 0.00805542148856394,
+          "factors": {
+            "c": 13.568833650019593
+          },
+          "failed": []
+        },
+        {
+          "seed": 12,
+          "score": 0.006540743516921676,
+          "factors": {
+            "c": 14.116896314802537
+          },
+          "failed": []
+        }
+      ]
+    }
+  },
+  "tracking": {
+    "correlations": {
+      "plain": {
+        "log_feat2": 0.9761904761904763,
+        "log_absQ": 0.9761904761904763
+      },
+      "scale_held": {
+        "log_feat2": -0.10317460317460321,
+        "log_absQ": -0.11111111111111115
+      }
+    },
+    "related": {
+      "log_feat2": false,
+      "log_absQ": false
+    },
+    "mixed_model": {
+      "n": 86,
+      "dropped": 0,
+      "coefficients": {
+        "log_feat2": {
+          "coefficient": 0.006796970131117402,
+          "low": 9.450454431883092e-05,
+          "high": 0.013499435717915974
+        },
+        "log_absQ": {
+          "coefficient": 0.050391581468033644,
+          "low": 0.04105812116126389,
+          "high": 0.0597250417748034
+        },
+        "log_step": {
+          "coefficient": -0.01899260311289062,
+          "low": -0.038581177704381214,
+          "high": 0.0005959714785999763
+        }
+      },
+      "edits_predicted": [
+        {
+          "critic": "edit_big_features_seed10",
+          "predicted": 0.06356836675104748,
+          "actual": 0.007931109493638016
+        },
+        {
+          "critic": "edit_big_features_seed11",
+          "predicted": 0.06498116317040087,
+          "actual": 0.004956861548212246
+        },
+        {
+          "critic": "edit_big_features_seed12",
+          "predicted": 0.06686500417283046,
+          "actual": 0.006238107401983772
+        },
+        {
+          "critic": "edit_big_output_weights_seed10",
+          "predicted": -0.0465821329093462,
+          "actual": 0.015101738138472839
+        },
+        {
+          "critic": "edit_big_output_weights_seed11",
+          "predicted": -0.04681530861978224,
+          "actual": 0.00805542148856394
+        },
+        {
+          "critic": "edit_big_output_weights_seed12",
+          "predicted": -0.04965041767236672,
+          "actual": 0.006540743516921676
+        },
+        {
+          "critic": "edit_big_predictions_seed10",
+          "predicted": 0.049431584077306925,
+          "actual": 0.23424915239685998
+        },
+        {
+          "critic": "edit_big_predictions_seed11",
+          "predicted": 0.04627437572900602,
+          "actual": 0.21442984924095232
+        },
+        {
+          "critic": "edit_big_predictions_seed12",
+          "predicted": 0.04752584927010451,
+          "actual": 0.1728369738054182
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
-"""Part B edits B1-B4 and their checks (section 9), and the output-layer reset (section 8)."""
+"""The changes made to critics include the new output layer, small weights and large weights on trained ones, and large features,
+predictions or output weights on new ones. It also checks whether each change worked as intended."""
 from __future__ import annotations
 
 import copy
@@ -6,16 +7,16 @@ import copy
 import torch
 
 from data import Data, new_critic
-from measures import basic_measures, srank_of_layer2
+from measures import basic_measures
 from networks import QNetwork
 
-EDITS = ("B1", "B2", "B3", "B4")
-TARGETS = {"B1": ["feat1", "feat2"], "B2": ["std_q"], "B3": ["srank2"], "B4": ["norm_out"]}
-CHECKED = ("feat1", "feat2", "std_q", "srank2", "norm_out")
+EDITS = ("big_features", "big_predictions", "big_output_weights")
+TARGETS = {"big_features": ["feat1", "feat2"], "big_predictions": ["std_q"], "big_output_weights": ["norm_out"]}
+CHECKED = ("feat1", "feat2", "std_q", "norm_out")
 
 
 @torch.no_grad()
-def head_reset(q: QNetwork, data: Data, cfg: dict, seed: int) -> QNetwork:
+def new_output_layer(q: QNetwork, data: Data, cfg: dict, seed: int):
     """Hidden layers as trained, output layer from new critic 3000 + seed."""
     out = copy.deepcopy(q)
     out.head.load_state_dict(new_critic(data, cfg, cfg["localize"]["head_seed_offset"] + seed).head.state_dict())
@@ -23,13 +24,64 @@ def head_reset(q: QNetwork, data: Data, cfg: dict, seed: int) -> QNetwork:
 
 
 @torch.no_grad()
-def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions: torch.Tensor,
-               cfg: dict) -> tuple[QNetwork, dict]:
-    """The edited copy of `q`, and the factors used. `levels` are A1's at its worst checkpoint."""
+def small_weights(q: QNetwork, data: Data, cfg: dict, seed: int):
+    """Output layer divided by k, output multiplied by k."""
+    fresh = new_critic(data, cfg, cfg["localize"]["head_seed_offset"] + seed)
+    k = (q.head.weight.norm() / fresh.head.weight.norm()).item()
+    out = copy.deepcopy(q)
+    out.head.weight.div_(k)
+    out.head.bias.div_(k)
+    out.out_scale = k
+    return out
+
+
+@torch.no_grad()
+def large_weights(q: QNetwork, data: Data, cfg: dict, seed: int, obs: torch.Tensor,
+                  actions: torch.Tensor):
+    """Builds output weights of the trained size in the directions where the features vary least."""
+    number = cfg["localize"]["head_seed_offset"] + seed
+    features = q.features(obs, actions).double()
+    live = (features > 0).any(dim=0)
+    directions = torch.linalg.svd(features[:, live], full_matrices=False).Vh  # most to least variation
+    low = directions[int(len(directions) * (1.0 - cfg["localize"]["low_share"])):]
+    g = torch.Generator().manual_seed(number)
+    w = torch.zeros(features.shape[1], dtype=torch.float64)
+    w[live] = low.T @ torch.randn(len(low), generator=g, dtype=torch.float64)
+    w *= q.head.weight.double().norm() / w.norm()
+    out = copy.deepcopy(q)
+    out.head.weight.copy_(w.float().unsqueeze(0))
+    out.head.bias.copy_(new_critic(data, cfg, number).head.bias)
+    return out
+
+
+@torch.no_grad()
+def check_version(name: str, q: QNetwork, changed: QNetwork, cfg: dict, obs: torch.Tensor,
+                  actions: torch.Tensor):
+    """Checks that a changed copy did what it was meant to."""
+    rules = cfg["localize"]
+    old, new = q(obs, actions), changed(obs, actions)
+    difference = ((new - old).abs().max() / old.abs().max()).item()
+    spread = (new.std() / old.std()).item()
+    weight = (changed.head.weight.norm() / q.head.weight.norm()).item()
+    failed = []
+    if name == "small_weights" and difference >= rules["same_output_tol"]:
+        failed.append(f"outputs changed by {difference:.2g}")
+    if name == "large_weights":
+        if abs(weight - 1.0) > rules["weight_tol"]:
+            failed.append(f"weight size is {weight:.1%} of the trained critic's")
+        if spread > rules["max_spread"]:
+            failed.append(f"spread of predictions is {spread:.1%} of the trained critic's")
+    return {"carried_out": not failed, "failed": failed, "output_difference": difference,
+            "spread_share": spread, "weight_share": weight}
+
+
+@torch.no_grad()
+def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions: torch.Tensor):
+    """Applies one edit to a copy of a new critic, using plain training's levels at its worst checkpoint."""
     out = copy.deepcopy(q)
     l1, l2 = out.trunk
-    now = basic_measures(q, obs, actions, cfg)
-    if name == "B1":
+    now = basic_measures(q, obs, actions)
+    if name == "big_features":
         a = levels["feat1"] / now["feat1"]
         ab = levels["feat2"] / now["feat2"]  # = a * bs
         l1.weight.mul_(a)
@@ -38,22 +90,12 @@ def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions:
         l2.bias.mul_(ab)
         out.head.weight.mul_(1 / ab)
         return out, {"a": a, "b_s": ab / a}
-    if name == "B2":
+    if name == "big_predictions":
         k = levels["std_q"] / now["std_q"]
         out.head.weight.mul_(k)
         out.head.bias.mul_(k)
         return out, {"k": k}
-    if name == "B3":
-        u, s, vt = torch.linalg.svd(l2.weight)
-        full = l2.weight.norm()
-        # The largest rank whose SRank is at or below the level: the closest to the level.
-        for r in range(len(s), 0, -1):
-            w = (u[:, :r] * s[:r]) @ vt[:r]
-            l2.weight.copy_(w * (full / w.norm()))
-            if srank_of_layer2(out, obs, actions, cfg["measure"]["srank_eps"]) <= levels["srank2"]:
-                break
-        return out, {"r": r}
-    if name == "B4":
+    if name == "big_output_weights":
         w2 = out.head.weight.norm().item()
         bias = out.head.bias.norm().item()
         c = max(levels["norm_out"] ** 2 - bias ** 2, 0.0) ** 0.5 / w2
@@ -66,11 +108,11 @@ def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions:
 
 @torch.no_grad()
 def check_edit(name: str, q: QNetwork, edited: QNetwork, levels: dict, obs: torch.Tensor,
-               actions: torch.Tensor, cfg: dict) -> dict:
-    """Section 9's edit checks. `carried_out` is False if any of them fails."""
+               actions: torch.Tensor, cfg: dict):
+    """Checks that an edit changed what it targeted and little else."""
     rules = cfg["rules"]
-    before = basic_measures(q, obs, actions, cfg)
-    after = basic_measures(edited, obs, actions, cfg)
+    before = basic_measures(q, obs, actions)
+    after = basic_measures(edited, obs, actions)
     failed = []
     for key in TARGETS[name]:
         if abs(after[key] - levels[key]) > rules["edit_target_tol"] * abs(levels[key]):
@@ -82,6 +124,6 @@ def check_edit(name: str, q: QNetwork, edited: QNetwork, levels: dict, obs: torc
             failed.append(f"other {key}: {before[key]:.4g} -> {after[key]:.4g}")
     old, new = q(obs, actions), edited(obs, actions)
     difference = ((new - old).abs().max() / old.abs().max()).item()
-    if name in ("B1", "B4") and difference >= 1e-5:
+    if name in ("big_features", "big_output_weights") and difference >= 1e-5:
         failed.append(f"outputs changed by {difference:.2g}")
     return {"carried_out": not failed, "failed": failed, "output_difference": difference}

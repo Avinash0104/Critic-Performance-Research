@@ -1,7 +1,3 @@
-"""The config file, the offline dataset, new critics and saved critics.
-
-    python data.py        # describe the dataset
-"""
 from __future__ import annotations
 
 import json
@@ -17,17 +13,12 @@ from networks import QNetwork
 HERE = Path(__file__).resolve().parent
 
 
-def load_config() -> dict:
+def load_config():
     return yaml.safe_load((HERE / "config.yaml").read_text(encoding="utf-8"))
 
 
 class Data:
-    """The offline dataset as tensors.
-
-    `usable` lists the rows that are trained and tested on: the episode truly
-    ended there, or the next row continues the same episode, so the next action
-    is known.
-    """
+    """Holds the offline dataset as tensors and the rows usable for training and testing."""
 
     def __init__(self, path: Path):
         d = np.load(path)
@@ -50,33 +41,33 @@ class Data:
         self.usable = torch.as_tensor(np.flatnonzero(ended | continues))
         self.obs_dim, self.act_dim = obs.shape[1], actions.shape[1]
 
-    def rows(self, n: int, seed: int) -> torch.Tensor:
+    def rows(self, n: int, seed: int):
         """`n` usable rows, always the same ones for a given seed."""
         g = torch.Generator().manual_seed(seed)
         return self.usable[torch.randperm(len(self.usable), generator=g)[:n]]
 
 
-def load_data(cfg: dict) -> Data:
+def load_data(cfg: dict):
     path = (HERE / cfg["data"]).resolve()
     if not path.exists():
         raise SystemExit(f"{path} is missing. Check `data` in config.yaml")
     return Data(path)
 
 
-def test_points(data: Data, cfg: dict) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+def test_points(data: Data, cfg: dict):
     """The fixed test points: row numbers, states, actions."""
     rows = data.rows(cfg["test"]["n_points"], cfg["test"]["point_seed"])
     return rows, data.obs[rows], data.actions[rows]
 
 
-def new_critic(data: Data, cfg: dict, seed: int) -> QNetwork:
+def new_critic(data: Data, cfg: dict, seed: int):
     """New critic number `seed`: freshly initialised, never trained."""
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
         return QNetwork(data.obs_dim, data.act_dim, cfg["network"]["hidden_dim"])
 
 
-def load_critic(path, data: Data, cfg: dict) -> tuple[QNetwork, dict]:
+def load_critic(path, data: Data, cfg: dict):
     """A saved critic, and everything stored with it."""
     saved = torch.load(path, map_location="cpu", weights_only=True)
     q = QNetwork(data.obs_dim, data.act_dim, cfg["network"]["hidden_dim"])
@@ -84,15 +75,15 @@ def load_critic(path, data: Data, cfg: dict) -> tuple[QNetwork, dict]:
     return q, saved
 
 
-# Files are written under another name first, so a stopped run never leaves half a file.
-def save_torch(obj, path: Path) -> None:
+# write to a temporary name first, so no half files are left
+def save_torch(obj, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".part")
     torch.save(obj, partial)
     os.replace(partial, path)
 
 
-def save_json(obj, path: Path) -> None:
+def save_json(obj, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".part")
     partial.write_text(json.dumps(obj, indent=1), encoding="utf-8")

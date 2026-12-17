@@ -1,28 +1,14 @@
-"""IQL: Implicit Q-Learning.
-
-V(s) is fit by expectile regression against a target (lagged) twin-Q
-estimate on *dataset* actions only - this is what lets IQL avoid ever
-querying Q at out-of-distribution actions, so no explicit conservative
-penalty is needed (unlike Cal-QL/CQL). Q(s,a) is a plain TD regression
-using V(s') as the next-state value. The actor is extracted afterwards by
-advantage-weighted regression (AWR): states/actions with positive
-advantage (Q - V) under the learned critic get up-weighted in a
-log-likelihood objective.
-
-Online fine-tuning reuses the exact same losses as offline (standard IQL
-practice) - the only difference between phases is where the data comes
-from.
-"""
 from __future__ import annotations
-
 import torch
 import torch.nn.functional as F
 
 from algorithms.networks import Actor, Critic, VNetwork, soft_update
 
-
 class IQL:
-    def __init__(self, obs_dim, act_dim, action_scale, action_bias, hidden_dims, device, lr=3e-4, gamma=0.99, tau=0.005, expectile=0.7, awr_beta=3.0, awr_clip=100.0, seed=0):
+    """Implicit Q-learning: V(s) is fit by expectile regression toward the target Q of the dataset's own actions, and Q is
+    trained by TD toward r + gamma * V(s'), so Q is never queried on actions outside the data. The actor then imitates
+    dataset actions by advantage-weighted regression, with weights exp(beta * (Q - V))."""
+    def __init__(self, obs_dim, act_dim, action_scale, action_bias, hidden_dims, device, lr=3e-4, gamma=0.99, tau=0.005, expectile=0.7, awr_beta=3.0, awr_clip=100.0):
         self.device = device
         self.gamma = gamma
         self.tau = tau
@@ -41,23 +27,20 @@ class IQL:
         self.value_optimizer = torch.optim.Adam(self.value.parameters(), lr=lr)
 
     @staticmethod
-    def _expectile_loss(diff: torch.Tensor, expectile: float) -> torch.Tensor:
+    def expectile_loss(diff: torch.Tensor, expectile: float):
         weight = torch.where(diff > 0, expectile, 1 - expectile)
         return (weight * diff.pow(2)).mean()
 
-    def update(self, batch) -> dict:
-        s, a, r, s2, d, _ = batch  # mc_returns unused - only Cal-QL's calibration needs it
+    def update(self, batch):
+        s, a, r, s2, d, _ = batch 
 
         with torch.no_grad():
             target_q = self.target_critic.min(s, a)
-            # Pre-update V(s'), so the Q-loss bootstrap target uses the same
-            # V network snapshot the rest of this step is based on, rather
-            # than one that's already been nudged by this step's V update.
             next_v = self.value(s2)
 
         v = self.value(s)
-        v_for_advantage = v.detach()  # pre-update V(s), reused below for the actor
-        v_loss = self._expectile_loss(target_q - v, self.expectile)
+        v_for_advantage = v.detach()  
+        v_loss = self.expectile_loss(target_q - v, self.expectile)
         self.value_optimizer.zero_grad()
         v_loss.backward()
         self.value_optimizer.step()
