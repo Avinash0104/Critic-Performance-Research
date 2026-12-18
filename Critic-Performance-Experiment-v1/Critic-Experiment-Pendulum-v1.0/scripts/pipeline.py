@@ -93,6 +93,7 @@ def collect_plasticity_metrics(agent, obs_dim: int, act_dim: int, hidden_dims, b
         metrics[f"{name}_srank"] = effective_rank(q, probe_states, probe_actions, eps=diag_cfg["srank_eps"])
         metrics[f"{name}_weight_norm"] = weight_norm(q)
 
+    # the probes use only the live critic's first Q network, q1
     metrics["probe1"] = probe_random_target(
         agent.critic.q1, obs_dim, act_dim, hidden_dims, probe_states, probe_actions, probe1_target_y,
         probe_steps=diag_cfg["probe_steps"], lr=diag_cfg["probe_lr"], device=device,
@@ -233,6 +234,7 @@ def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_d
         if cached["online_history"] and cached["online_history"][-1]["step"] < online_steps:
             history = cached["online_history"]
 
+    # resume by reloading the cached history and continuing from the latest saved online checkpoint
     online_checkpoints = find_online_checkpoints(os.path.join(out_dir, "checkpoints"), cfg["backbone"], cfg["seed"], checkpoint_step)
     start_step = 0
     if online_checkpoints:
@@ -265,6 +267,7 @@ def run_online(checkpoint_path: str, cfg: dict, buffer, online_steps: int, obs_d
             action, _ = agent.actor.sample(obs_t)
         action_np = action.squeeze(0).cpu().numpy()
         next_obs, reward, terminated, truncated, _ = env.step(action_np)
+        # done is true only for a real termination, not a time-limit cut, and online data has no Monte-Carlo return
         mixed.add(obs, action_np, reward, next_obs, float(terminated), NO_CALIBRATION)
         obs = next_obs
         if terminated or truncated:
@@ -468,6 +471,7 @@ def run_offline_sweep(configs: list[str], n_seeds: int, device: torch.device, ou
 
             torch.manual_seed(seed)
             generator = torch.Generator().manual_seed(seed)
+            # a separate random stream, so measuring does not change training
             diag_generator = torch.Generator().manual_seed(seed + 1_000_000)
 
             eval_env, obs_dim, act_dim, action_scale, action_bias = make_env()
@@ -478,6 +482,7 @@ def run_offline_sweep(configs: list[str], n_seeds: int, device: torch.device, ou
             hidden_dims = cfg["network"]["hidden_dims"]
 
             diag_batch_size = cfg["diagnostics"]["batch_size"]
+            # the same probe states and probe target for the whole run, so values compare across checkpoints
             idx = torch.randint(0, buffer.size, (diag_batch_size,), generator=diag_generator).numpy()
             probe_states = torch.as_tensor(buffer.obs[idx], device=device)
             probe_actions = torch.as_tensor(buffer.actions[idx], device=device)

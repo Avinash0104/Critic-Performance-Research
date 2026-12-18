@@ -90,7 +90,7 @@ cd Critic-Performance-Experiment-v1/Critic-Experiment-Pendulum-v1.0
 python scripts/pipeline.py
 ```
 
-This command collects the offline data, trains both backbones for 3 seeds (1M offline steps), runs the online fine-tuning from every checkpoint (250k steps), and draws the offline plot. The output goes to `results/`. The online improvement plot comes from `results/results/plot_online_improvement.py`, which reads the `branches/` folder.
+This command collects the offline data, trains both backbones for 3 seeds (1M offline steps), runs the online fine-tuning from every checkpoint (250k steps), and draws the offline plot. The output goes to `results/`. The analysis is done by `results/results/run_merged_analysis.py`, which reads the `*_history.json` files and the `branches/` folder next to it and writes the plasticity plots, the offline sweep, the online improvement plot and `correlation_summary.json` there. The pipeline writes its output to `results/`, so put the script (and `plot_online_improvement.py`) in the same folder as those files, or move the files next to the scripts, then run `python run_merged_analysis.py` from that folder.
 
 **LunarLander.**
 
@@ -226,8 +226,6 @@ For LunarLander do the same in `Critic-Performance-Experiment-v3/Critic-Experime
 
 ## Re-running only the analysis
 
-The saved tests are enough to recompute the tables, `tests.csv`, `results.json` and the plots without training anything. Copy the `tests/` and `train_logs/` folders from a saved result folder (for example `results/v3_pendulum/results/`) into the experiment's own `results/` folder, then run:
+**Diagnostic Interventions and Scale and Output-Layer Analysis.** The saved tests are enough to recompute the tables, `tests.csv`, `results.json` and the plots without training anything. Copy the `tests/` and `train_logs/` folders from a saved result folder (for example `results/v3_pendulum/results/`) into the experiment's own `results/` folder, then run`python analyze.py`
 
-```
-python analyze.py
-```
+**Offline-to-Online Baselines.** The saved history and branch files are enough to recompute the plasticity plots, the offline sweep, the online improvement plot and the correlations. On LunarLander run `python results/run_merged_analysis.py` from the environment folder. On Pendulum run `python run_merged_analysis.py` from `results/results/`. The Pendulum plasticity plots come out with the same numbers as the saved ones but without the title line the saved images have.

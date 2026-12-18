@@ -29,6 +29,7 @@ def small_weights(q: QNetwork, data: Data, cfg: dict, seed: int):
     fresh = new_critic(data, cfg, cfg["localize"]["head_seed_offset"] + seed)
     k = (q.head.weight.norm() / fresh.head.weight.norm()).item()
     out = copy.deepcopy(q)
+    # dividing the head by k and multiplying the output by k leaves the predictions unchanged
     out.head.weight.div_(k)
     out.head.bias.div_(k)
     out.out_scale = k
@@ -43,6 +44,7 @@ def large_weights(q: QNetwork, data: Data, cfg: dict, seed: int, obs: torch.Tens
     features = q.features(obs, actions).double()
     live = (features > 0).any(dim=0)
     directions = torch.linalg.svd(features[:, live], full_matrices=False).Vh  # most to least variation
+    # trained-sized weights placed where the features vary least, so the predictions stay small
     low = directions[int(len(directions) * (1.0 - cfg["localize"]["low_share"])):]
     g = torch.Generator().manual_seed(number)
     w = torch.zeros(features.shape[1], dtype=torch.float64)
@@ -82,8 +84,9 @@ def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions:
     l1, l2 = out.trunk
     now = basic_measures(q, obs, actions)
     if name == "big_features":
+        # the layers are scaled by a, ab/a and 1/ab, so the outputs stay the same because ReLU scales with its input
         a = levels["feat1"] / now["feat1"]
-        ab = levels["feat2"] / now["feat2"]  # = a * bs
+        ab = levels["feat2"] / now["feat2"]
         l1.weight.mul_(a)
         l1.bias.mul_(a)
         l2.weight.mul_(ab / a)
@@ -98,6 +101,7 @@ def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions:
     if name == "big_output_weights":
         w2 = out.head.weight.norm().item()
         bias = out.head.bias.norm().item()
+        # move scale from the hidden layer into the output weights, outputs unchanged
         c = max(levels["norm_out"] ** 2 - bias ** 2, 0.0) ** 0.5 / w2
         l2.weight.mul_(1 / c)
         l2.bias.mul_(1 / c)
@@ -110,6 +114,7 @@ def apply_edit(name: str, q: QNetwork, levels: dict, obs: torch.Tensor, actions:
 def check_edit(name: str, q: QNetwork, edited: QNetwork, levels: dict, obs: torch.Tensor,
                actions: torch.Tensor, cfg: dict):
     """Checks that an edit changed what it targeted and little else."""
+    # a good edit moves its target to the trained level and leaves the other measures nearly unchanged
     rules = cfg["rules"]
     before = basic_measures(q, obs, actions)
     after = basic_measures(edited, obs, actions)

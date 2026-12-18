@@ -28,7 +28,7 @@ def basic_measures(q: QNetwork, obs: torch.Tensor, actions: torch.Tensor):
     row = {
         "norm_l1": norms[0], "norm_l2": norms[1], "norm_out": norms[2],
         "norm_total": sum(n * n for n in norms) ** 0.5,
-        "feat1": h1.norm(dim=1).mean().item(), "feat2": h2.norm(dim=1).mean().item(),
+        "feat1": h1.norm(dim=1).mean().item(), "feat2": h2.norm(dim=1).mean().item(),  # average size of a hidden feature vector
         "mean_q": values.mean().item(), "std_q": values.std().item(), "mean_abs_q": values.abs().mean().item(),
     }
     return row

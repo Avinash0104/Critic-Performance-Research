@@ -44,7 +44,7 @@ class Trainer:
     def __init__(self, data: Data, cfg: dict, seed: int, rho: float, do_project: bool):
         t = cfg["train"]
         self.data, self.t, self.do_project = data, t, do_project
-        self.goal_rewards = rho * data.rewards
+        self.goal_rewards = rho * data.rewards  # rho scales the rewards, which scales the whole value function
         self.q = new_critic(data, cfg, seed)
         self.target = copy.deepcopy(self.q)
         self.start_norms = hidden_norms(self.q)
@@ -63,6 +63,7 @@ class Trainer:
         self.optimizer.zero_grad()
         td.backward()
         self.optimizer.step()
+        # for scale_held, put each hidden layer back to its starting size after every update
         if self.do_project:
             project(self.q, self.start_norms)
         soft_update(self.target, self.q, t["tau"])
@@ -111,8 +112,10 @@ def train(setup: str, seed: int, updates: int | None = None, ckpt_dir: Path = CH
     kept = []
     if done and log_file.exists():
         with open(log_file, newline="") as handle:
+            # when resuming, keep the log rows up to the loaded checkpoint
             kept = [r for r in list(csv.reader(handle))[1:] if int(r[0]) <= trainer.step]
 
+    # the largest Q a critic could correctly reach, so anything beyond it has diverged
     limit = rho * data.rewards[data.usable].abs().max().item() / (1.0 - t["gamma"])
     began = time.time()
     with open(log_file, "w", newline="") as handle:
@@ -128,6 +131,7 @@ def train(setup: str, seed: int, updates: int | None = None, ckpt_dir: Path = CH
                     values = trainer.q(data.obs[data.usable], data.actions[data.usable])
                 mean_abs = values.abs().mean().item()
                 # td_loss is the average over the updates since the last row
+                # the second value is the td loss on a common scale, so setups with different rho compare
                 log.writerow([step, td_sum / count, td_sum / count / rho ** 2,
                               values.mean().item(), mean_abs, *layer_norms(trainer.q)])
                 handle.flush()

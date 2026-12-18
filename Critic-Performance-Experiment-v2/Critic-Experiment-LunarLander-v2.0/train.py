@@ -95,6 +95,7 @@ def train(env: str, condition: str, seed: int, updates: int | None = None, resum
             rows = data.usable[torch.randint(0, len(data.usable), (t["batch_size"],), generator=batch_rng)]
 
             with torch.no_grad():
+                # the next action is the one the dataset took next, not a policy action
                 bootstrap = target(data.next_obs[rows], data.next_actions[rows])
                 goal = rewards[rows] + t["gamma"] * (1.0 - data.dones[rows]) * bootstrap
             loss = F.mse_loss(q(data.obs[rows], data.actions[rows]), goal)
@@ -107,6 +108,7 @@ def train(env: str, condition: str, seed: int, updates: int | None = None, resum
                 with torch.no_grad():
                     values = q(data.obs[data.usable], data.actions[data.usable])
                 mean_abs = values.abs().mean().item()
+                # the largest Q a critic could correctly reach, so anything beyond it has diverged
                 limit = rewards[data.usable].abs().max().item() / (1.0 - t["gamma"])
                 log.writerow([step, loss.item(), values.mean().item(), mean_abs, limit])
                 handle.flush()
@@ -124,7 +126,7 @@ def train(env: str, condition: str, seed: int, updates: int | None = None, resum
                     "q": q.state_dict(), "target": target.state_dict(),
                     "optimizer": optimizer.state_dict(), "batch_rng": batch_rng.get_state(),
                     "meta": {"env": env, "condition": condition, "seed": seed, "updates": step,
-                             "push": ""},
+                             "push": ""},  # filled in for pushed critics
                 }, checkpoint_path(ckpt_dir, env, condition, seed, step))
     return True
 

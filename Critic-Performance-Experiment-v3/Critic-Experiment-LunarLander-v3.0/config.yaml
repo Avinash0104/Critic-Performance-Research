@@ -15,11 +15,11 @@ train:
   log_every: 500
   seeds: [0, 1, 2]
   batch_seed_offset: 1000
-setups:                           # the two ways of training
+setups:                           
   plain:      {rho: 1.0,  project: false}
   scale_held: {rho: 0.01, project: true}     # rewards x rho, hidden weights kept at their starting size
 test:
-  n_points: 1024                  # everything is measured on these
+  n_points: 1024                  
   task_points: 1024               # the tasks use the first this many of them
   point_seed: 0
   batch_size: 256

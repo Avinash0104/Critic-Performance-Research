@@ -36,6 +36,7 @@ def switch_off(q: QNetwork, states, actions, targets: list[float], gen: torch.Ge
         if len(free) < need:
             free = torch.nonzero(~masks["dead"]).flatten()
         chosen = free[torch.randperm(len(free), generator=gen)[:need]]
+        # zero the incoming weights and set a negative bias, so the unit never fires
         q.trunk[layer].weight[chosen] = 0.0
         q.trunk[layer].bias[chosen] = bias
     return q
@@ -68,6 +69,7 @@ def make_linear(q: QNetwork, states, actions, all_states, all_actions, targets: 
             free = torch.nonzero(~masks["linearized"]).flatten()
         chosen = free[torch.randperm(len(free), generator=gen)[:need]]
         lowest = before_relu(q, all_states, all_actions, layer)[:, chosen].min(dim=0).values
+        # raise the bias just enough that the unit's lowest input stays positive by margin
         q.trunk[layer].bias[chosen] += (margin - lowest).clamp_min(0.0)
     return q
 
@@ -80,7 +82,7 @@ def rescale(q: QNetwork, multipliers: list[float]):
     for linear, k in zip((*q.trunk, q.head), multipliers):
         so_far *= k
         linear.weight *= k
-        linear.bias *= so_far
+        linear.bias *= so_far  # the bias grows with every scale applied before it
     return q
 
 
@@ -102,9 +104,11 @@ def recycle(q: QNetwork, masks: list[torch.Tensor], data: Data, cfg: dict, seed:
         weight = fresh.trunk[layer].weight[mask].clone()
         bias = fresh.trunk[layer].bias[mask].clone()
         kept = q.trunk[layer].weight[~mask] if (~mask).any() else q.trunk[layer].weight
+        # new units start at the median incoming size of the kept units
         k = kept.norm(dim=1).median() / weight.norm(dim=1)
         q.trunk[layer].weight[mask] = weight * k[:, None]
         q.trunk[layer].bias[mask] = bias * k
+        # zero the outgoing weights, so the recycled unit adds nothing until it learns
         outgoing[layer].weight[:, mask] = 0.0
     return q
 
@@ -133,6 +137,7 @@ def scale_last(q: QNetwork, k: float):
 
 def factor_for_norm(q: QNetwork, target: float):
     """The k for which scale_all(q, k) has weight norm `target` (the norm grows with k)."""
+    # bisection on log k
     low, high = math.log(1e-3), math.log(1e3)
     for _ in range(60):
         middle = (low + high) / 2
@@ -150,6 +155,7 @@ def unit_scales(q: QNetwork, layer: int, c: torch.Tensor):
     q.trunk[layer].weight *= c[:, None]
     q.trunk[layer].bias *= c
     following = q.trunk[1] if layer == 0 else q.head
+    # the next layer's weights shrink by c, so the function is unchanged
     following.weight /= c[None, :]
     return q
 

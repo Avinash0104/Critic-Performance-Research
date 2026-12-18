@@ -9,13 +9,13 @@ def layer_activation_stats(activations: torch.Tensor, tau: float):
     fau = (activations > 0).float().mean().item()
 
     fire_rate = (activations > 0).float().mean(dim=0)
-    dead_fraction = (fire_rate == 0).float().mean().item()
-    linearized_fraction = (fire_rate == 1).float().mean().item()
+    dead_fraction = (fire_rate == 0).float().mean().item()  # dead means never active on any input
+    linearized_fraction = (fire_rate == 1).float().mean().item()  # linearized means active on every input, so it acts as a linear unit
 
     magnitude = activations.abs().mean(dim=0)
     mean_magnitude = magnitude.mean().clamp_min(1e-12)
     normalized = magnitude / mean_magnitude
-    dormant_ratio = (normalized <= tau).float().mean().item()
+    dormant_ratio = (normalized <= tau).float().mean().item()  # dormant means average activity is at most tau times the layer average
 
     return {
         "fau": fau,
@@ -47,7 +47,7 @@ def effective_rank(q_network: QNetwork, states: torch.Tensor, actions: torch.Ten
     if total <= 0:
         return 0
     cumulative = torch.cumsum(singular_values, dim=0)
-    threshold = (1 - eps) * total
+    threshold = (1 - eps) * total  # SRank is the fewest singular values that hold 1 - eps of the total
     k = int(torch.searchsorted(cumulative, threshold).item()) + 1
     return min(k, singular_values.numel())
 

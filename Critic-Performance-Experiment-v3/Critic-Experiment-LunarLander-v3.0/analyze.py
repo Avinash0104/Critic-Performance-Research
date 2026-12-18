@@ -52,6 +52,7 @@ def lost(rows, r):
 
 def closed_share(rows, critic, changed):
     g = gap(rows, critic)
+    # the share of the trained critic's gap to new critics that the change closed
     return (g - gap(rows, changed)) / g if g > 0 else math.nan
 
 
@@ -138,6 +139,7 @@ def localization(rows, cfg):
             if not shares:
                 continue
             share = mean(shares)
+            # the new-output-layer copy closing most of the gap places the loss in the output layer, and closing little places it in the hidden layers
             if share >= cfg["localize"]["output_layer_fraction"]:
                 where = "output layer"
             elif share < cfg["localize"]["hidden_layer_fraction"]:
@@ -216,6 +218,7 @@ def within_trajectory(frame, cfg):
         for seed in cfg["train"]["seeds"]:
             start = frame[(frame.kind == "new") & (frame.seed == seed) & (frame.rho == rho)]
             run = frame[(frame.kind == "trained") & (frame.setup == setup) & (frame.seed == seed)].sort_values("updates")
+            # one seed's path is the new critic, then each checkpoint in order, and correlations are taken within each path
             points = pd.concat([start, run])
             points = points[np.isfinite(points.score)]
             for key in TRACKED:
@@ -237,6 +240,7 @@ def mixed_model(frame):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
+            # seed is the group, so critics from one seed are not treated as independent
             fit = smf.mixedlm(formula, data, groups=data["seed"]).fit()
             limits = fit.conf_int()
             out["coefficients"] = {p: (float(fit.params[p]), float(limits.loc[p, 0]), float(limits.loc[p, 1]))

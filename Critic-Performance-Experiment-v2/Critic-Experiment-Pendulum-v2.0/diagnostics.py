@@ -98,6 +98,7 @@ def reference_sizes(new_critics: list[QNetwork]):
 
 
 def layer_growth(q_network: QNetwork, reference: list[float]):
+    # size of each layer relative to the average size in new critics
     return [size / ref for size, ref in zip(layer_sizes(q_network), reference)]
 
 
@@ -114,7 +115,7 @@ def all_diagnostics(q_network: QNetwork, states: torch.Tensor, actions: torch.Te
             row[f"{name}_l{i}"] = layer[key]
 
     growth = layer_growth(q_network, reference)
-    row["unevenness"] = max(growth) / min(growth)
+    row["unevenness"] = max(growth) / min(growth)  # 1 means the layers grew equally
     for i, g in enumerate(growth, start=1):
         row[f"growth_l{i}"] = g
 

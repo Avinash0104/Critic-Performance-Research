@@ -27,6 +27,7 @@ def make_offset(data: Data, cfg: dict, states: torch.Tensor, actions: torch.Tens
     """The random offset: sin(1e5 * offset_net(s, a)), where offset_net is a fixed random network."""
     offset_net = random_network(data, cfg, seed)
     with torch.no_grad():
+        # the sine of a large multiple turns the smooth network output into a rough pattern
         return torch.sin(cfg["test"]["offset_scale"] * offset_net(states, actions))
 
 
@@ -35,10 +36,12 @@ def learn_offset(q: QNetwork, states: torch.Tensor, actions: torch.Tensor, offse
     """Trains a copy to learn the random offset on top of its own output."""
     t = cfg["test"]
     with torch.no_grad():
+        # the critic must keep its own predictions and add the offset
         goal = q(states, actions) + offset
     net = copy.deepcopy(q)
     optimizer = torch.optim.Adam(net.parameters(), lr=lr)
     scale = offset.var().item()
+    # the late window gives the score and the early window shows learning speed
     windows = {"late": t["late_window"], "early": t["early_window"]}
     errors = {name: [] for name in windows}
     draw = torch.Generator().manual_seed(t["batch_seed"])  # the same batches for every critic
@@ -75,6 +78,7 @@ def learning_test(q: QNetwork, data: Data, cfg: dict, n_points: int):
     offset_b = make_offset(data, cfg, states, actions, t["offset_seed_b"])
 
     on_a = {lr: learn_offset(q, states, actions, offset_a, lr, cfg) for lr in t["learning_rates"]}
+    # the learning rate is picked on offset A and reused on offset B, so offset B is not tuned
     best = min(on_a, key=lambda lr: on_a[lr][0] if math.isfinite(on_a[lr][0]) else math.inf)
     late_b, early_b = learn_offset(q, states, actions, offset_b, best, cfg)
 

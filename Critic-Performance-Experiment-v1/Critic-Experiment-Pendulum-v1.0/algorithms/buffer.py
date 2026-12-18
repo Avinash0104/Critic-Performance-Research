@@ -2,7 +2,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 
-NO_CALIBRATION = -1e8
+NO_CALIBRATION = -1e8  # marks transitions collected online, which have no Monte-Carlo return
 
 class ReplayBuffer:
     def __init__(self, capacity: int, obs_dim: int, act_dim: int):
@@ -33,6 +33,7 @@ class ReplayBuffer:
         mc_returns = np.zeros(n, dtype=np.float32)
         running = 0.0
         for t in reversed(range(n)):
+            # discounted return-to-go, computed backward and cut at the end of an episode
             running = rewards[t] + gamma * running * (1.0 - dones[t])
             mc_returns[t] = running
         for t in range(n):
@@ -88,6 +89,7 @@ class MixedBuffer:
     def sample(self, batch_size: int, device: torch.device, generator: torch.Generator | None = None):
         if self.online_buffer.size == 0:
             return self.offline_buffer.sample(batch_size, device, generator)
+        # offline_frac of each batch is offline and the rest online, or all offline until online data exists
         n_offline = int(batch_size * self.offline_frac)
         n_online = batch_size - n_offline
         off = self.offline_buffer.sample(n_offline, device, generator)

@@ -27,6 +27,7 @@ def context():
 
 def build(spec: dict):
     """Builds the critic a spec names, with its checks if it is a changed copy."""
+    # every critic is rebuilt from its spec, so a worker only needs the spec
     cfg, data, tasks = context()
     kind, seed = spec["kind"], spec["seed"]
     if kind in ("new", "unedited"):

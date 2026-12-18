@@ -30,7 +30,7 @@ class Data:
         ended = dones[:, 0] == 1
         next_actions = np.zeros_like(actions)
         next_actions[:-1] = actions[1:]
-        next_actions[ended] = 0.0  # never used: the target stops at a true end
+        next_actions[ended] = 0.0
 
         self.obs = torch.as_tensor(obs)
         self.actions = torch.as_tensor(actions)

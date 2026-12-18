@@ -36,6 +36,7 @@ def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_
 
     trained_copy = copy.deepcopy(current_q).to(device)
     
+    # the output layer is replaced, so only the hidden layers carry over from training
     trained_copy.head = type(trained_copy.head)(
         trained_copy.head.in_features, trained_copy.head.out_features
     ).to(device)
@@ -47,7 +48,7 @@ def probe_random_target(current_q: QNetwork, obs_dim: int, act_dim: int, hidden_
     return {
         "trained_error": trained_error,
         "fresh_error": fresh_error,
-        "ratio": fresh_error / max(trained_error, 1e-12),
+        "ratio": fresh_error / max(trained_error, 1e-12),  # above 1 means the trained critic fits better than a fresh one
     }
 
 
@@ -80,7 +81,7 @@ def probe_td_other_policy(current_q: QNetwork, obs_dim: int, act_dim: int, hidde
     return {
         "trained_error": trained_error,
         "fresh_error": fresh_error,
-        "ratio": fresh_error / max(trained_error, 1e-12),
+        "ratio": fresh_error / max(trained_error, 1e-12),  # above 1 means the trained critic fits better than a fresh one
     }
 
 

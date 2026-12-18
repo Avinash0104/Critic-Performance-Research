@@ -23,6 +23,7 @@ ACTION_SCALE, ACTION_BIAS = 1.0, 0.0  # LunarLander actions are in [-1, 1]
 def probe_random_target(q: QNetwork, states, actions, target_y):
     net = copy.deepcopy(q)
     torch.manual_seed(SEED)  # the same new last layer for every critic
+    # the output layer is replaced, so only the hidden layers carry over from training
     net.head = torch.nn.Linear(net.head.in_features, net.head.out_features)
     optimizer = torch.optim.Adam(net.parameters(), lr=LR)
     for _ in range(STEPS):
@@ -100,8 +101,8 @@ def main():
     rows = []
     for meta, q in critics:
         error1, error2 = both(q)
-        rows.append({**meta, "probe1_error": error1, "probe1_ratio": fresh[0] / error1,
-                     "probe2_error": error2, "probe2_ratio": fresh[1] / error2})
+        rows.append({**meta, "probe1_error": error1, "probe1_ratio": fresh[0] / error1,  # above 1 means the trained critic fits better than a fresh one
+                     "probe2_error": error2, "probe2_ratio": fresh[1] / error2})  # above 1 means the trained critic fits better than a fresh one
         print(f"{meta['condition']:5s} seed{meta['seed']} {meta['updates']:>6} {meta['push']:13s} "
               f"probe1 {error1:.4g} (ratio {fresh[0] / error1:.3f})   "
               f"probe2 {error2:.4g} (ratio {fresh[1] / error2:.3f})", flush=True)

@@ -88,6 +88,7 @@ def watch_test(rows: list[dict], env: str, cfg: dict):
             return rank_correlation([r[name] for r in group], [r["score"] for r in group])
         overall = correlate(chosen)
         inside = {f"seed {s}": correlate([r for r in chosen if r["seed"] == s]) for s in seeds}
+        # a diagnostic passes if its overall correlation is large enough and has the right sign inside every seed
         passed = (direction * overall >= cfg["watch"]["min_correlation"]
                   and all(direction * value > 0 for value in inside.values()))  # nan compares False
         results[name] = {"correlation": overall, "inside": inside, "passed": passed}
